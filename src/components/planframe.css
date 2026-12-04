@@ -1,0 +1,89 @@
+/* F08 – Lập kế hoạch & bộ khung chung */
+.pf{display:grid;gap:14px}
+.pf-in{display:grid;gap:12px}
+.pf-in2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px}
+@media(max-width:700px){.pf-in2{grid-template-columns:minmax(0,1fr)}}
+.pf-f{display:grid;gap:5px;font-size:14px;align-content:start}
+.pf-f>span{font-weight:700}
+.pf-f>span em{font-weight:400;font-style:normal;color:#64748b}
+.pf-f textarea,.pf-f input,.pf-goalin input{width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid #d6dbe4;border-radius:10px;font:inherit;font-size:14px;background:#fff;color:inherit}
+.pf-f small{color:#64748b}
+.pf-in>.btn{justify-self:start}
+.pf-warn{color:#b45309;margin:0;font-size:13.5px}
+.pf-bad{color:#b91c1c;font-weight:600}
+.pf-mute{color:#64748b}
+.pf-hint{margin:8px 0 0;font-size:13.5px;color:#475569}
+
+/* Kế hoạch đề xuất */
+.pf-goalin{display:grid;gap:5px;font-size:13px;color:#64748b;font-weight:600}
+.pf-goalin input{font-weight:600;color:#0f172a}
+.pf-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px;font-size:13px}
+.pf-chips b{color:#9a3412;margin-right:2px}
+.pf-chips span{padding:3px 10px;border-radius:99px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412}
+.pf-parts{list-style:none;margin:14px 0;padding:0;display:grid;gap:8px;counter-reset:pf}
+.pf-parts>li{counter-increment:pf;padding:10px 12px 8px 40px;border:1px solid #e2e8f0;border-radius:12px;position:relative;background:#fff}
+.pf-parts>li::before{content:counter(pf);position:absolute;left:10px;top:13px;width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff;background:#0f766e}
+.pf-parts>li.fol::before{background:#64748b}
+.pf-prow{display:grid;grid-template-columns:minmax(0,1fr) 160px 178px 172px 28px;gap:8px;align-items:center}
+@media(max-width:860px){.pf-prow{grid-template-columns:minmax(0,1fr) 28px}.pf-prow>select,.pf-prow>.pf-d{grid-column:1/2}}
+.pf-prow input,.pf-prow select,.pf-irow input{font:inherit;font-size:13.5px;padding:6px 9px;border:1px solid #d6dbe4;border-radius:8px;background:#fff;color:inherit;min-width:0;width:100%;box-sizing:border-box}
+.pf-ptitle{font-weight:600}
+.pf-d{display:flex;align-items:center;gap:5px;font-size:12px;color:#64748b;white-space:nowrap}
+.pf-pmeta{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;margin-top:6px;font-size:12.5px;color:#64748b}
+.pf-pmeta .tw-link{font-size:12.5px;margin-left:auto}
+.pf-pri{padding:1px 8px;border-radius:99px;background:#fef3c7;color:#92400e;font-weight:600}
+.pf-items{display:grid;gap:6px;margin-top:8px;padding-top:8px;border-top:1px dashed #e2e8f0}
+.pf-irow{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr) 28px;gap:6px;align-items:center}
+.pf-items>.tw-link{justify-self:start;font-size:13px}
+.pf-issues{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
+.pf-issues li{padding:8px 12px;border-radius:9px;font-size:13.5px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pf-issues li.error{background:#fef2f2;color:#991b1b}
+.pf-issues li.warn{background:#fffbeb;color:#92400e}
+.pf-issues li select{font:inherit;font-size:13px;padding:4px 6px;border-radius:7px;border:1px solid #d6dbe4}
+.pf-act{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+
+/* Lịch */
+.pf-gantt{display:grid;gap:5px;font-size:13px;margin-top:4px}
+.pf-g-row{display:grid;grid-template-columns:160px minmax(0,1fr);gap:10px;align-items:center}
+.pf-g-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;color:#334155;font-size:12.5px}
+.pf-g-track{position:relative;height:20px;border-radius:6px;background:#f8fafc}
+.pf-g-track.bare{background:none;height:16px}
+.pf-g-track.bare i{position:absolute;font-style:normal;font-size:11px;color:#94a3b8}
+.pf-g-bar{position:absolute;top:3px;bottom:3px;border-radius:5px}
+.pf-g-bar.res{background:#0f766e}
+.pf-g-bar.fol{background:#94a3b8}
+.pf-g-dot{position:absolute;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:#f59e0b;border:2px solid #fff}
+.pf-g-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:#64748b;margin-top:2px;padding-left:170px}
+.pf-g-legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.pf-g-legend .res::before{background:#0f766e}.pf-g-legend .fol::before{background:#94a3b8}.pf-g-legend .dot::before{background:#f59e0b;border-radius:50%}
+@media(max-width:560px){.pf-g-row{grid-template-columns:90px minmax(0,1fr)}.pf-g-legend{padding-left:0}}
+
+/* Tình trạng xác nhận */
+.pf-ack{font-size:13px;font-weight:700;padding:4px 10px;border-radius:99px;background:#fef3c7;color:#92400e;white-space:nowrap}
+.pf-ack.ok{background:#dcfce7;color:#166534}
+.pf-rows{list-style:none;margin:0;padding:0;display:grid}
+.pf-rows li{display:flex;gap:10px;align-items:center;padding:8px 2px;border-bottom:1px solid #f1f5f9}
+.pf-rows li:last-child{border-bottom:0}
+.pf-rt{display:grid;flex:1;min-width:0}
+.pf-rt .tw-link{justify-self:start;font-weight:600;text-align:left}
+.pf-rows small{color:#64748b;font-size:12.5px}
+.pf-rows li.change small{color:#b45309}
+.pf-st{width:22px;height:22px;flex:none;border-radius:7px;display:grid;place-items:center;background:#e2e8f0;font-size:12px;font-weight:700}
+.pf-rows li.ok .pf-st{background:#16a34a;color:#fff}
+.pf-rows li.change .pf-st{background:#f59e0b;color:#fff}
+
+/* Cổng xác nhận ở trang làm bài */
+.pf-gate{display:grid;gap:10px;margin:0 0 14px;padding:14px 16px;border-radius:14px;border:1.5px solid #c7d2fe;background:#f5f7ff}
+.pf-gate-h{display:grid;gap:2px}
+.pf-gate-h b{font-size:15px}
+.pf-gate-h span{font-size:13.5px;color:#475569}
+.pf-g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media(max-width:800px){.pf-g3{grid-template-columns:minmax(0,1fr)}}
+.pf-g3>div{display:grid;gap:3px;align-content:start;padding:9px 11px;border-radius:10px;background:#fff;border:1px solid #e2e8f0;font-size:13.5px}
+.pf-g3 small{font-size:12px;color:#64748b;font-weight:600}
+.pf-g3 span{font-size:13px;color:#334155}
+.pf-gate .pf-act{margin-top:0}
+.pf-ask{display:grid;gap:8px}
+.pf-ask textarea{width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid #d6dbe4;border-radius:10px;font:inherit;font-size:14px}
+.pf-ask .pf-act{margin-top:0}
+.pf{width:100%;min-width:0}

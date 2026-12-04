@@ -12,6 +12,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { AI_MODES, AI_DAILY_LIMIT, AI_USER_LIMIT, AI_PLUS_LIMIT, AI_CONSENT_V, PRO_ONLY_MODES, EXTRA_MODES, buildContext, SCHEMAS, SYSTEM, EFFORT, parseJson, normalize } from "../src/lib/aiStudio.js";
 import { billingWorkspaceId } from "../src/lib/plans.js";
+import { validatePlan, parseRubric } from "../src/lib/planF08.js";
 
 let cache;
 async function firebase() {
@@ -137,8 +138,11 @@ export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "Chỉ GET / POST" });
   if (!ready) return res.status(503).json({ error: "ONTA AI chưa được bật trên máy chủ (quản trị cần thêm khoá AI).", code: "not_ready" });
   const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
-  const { pid, taskId, mode } = body;
+  const { pid, mode } = body;
+  const planMode = mode === "plan"; // F08: lập kế hoạch cấp nhóm – không gắn với một phần bài
+  const taskId = planMode ? "_plan" : body.taskId;
   if (!ID.test(pid || "") || !ID.test(taskId || "") || !MODES.includes(mode)) return res.status(400).json({ error: "Thiếu nhóm, phần bài hoặc chế độ" });
+  if (planMode && String(body.brief || "").trim().length < 20) return res.status(400).json({ error: "Dán đề bài (ít nhất vài câu) trước khi lập kế hoạch" });
   if ((mode === "chat") && !String(body.prompt || "").trim()) return res.status(400).json({ error: "Nhập câu hỏi trước khi gửi" });
   try {
     const uid = await uidFromToken(req);
@@ -146,9 +150,10 @@ export default async function handler(req, res) {
     const { db, FieldValue } = await firebase();
     const pRef = db.collection("projects").doc(pid);
     const [pSnap, tSnap, dSnap, bSnap] = await Promise.all([pRef.get(), pRef.collection("tasks").doc(taskId).get(), pRef.collection("drafts").doc(taskId).get(), db.collection("billing").doc(billingWorkspaceId("project", pid)).get()]);
-    if (!pSnap.exists || !tSnap.exists) return res.status(404).json({ error: "Không tìm thấy nhóm hoặc phần bài" });
+    if (!pSnap.exists || (!planMode && !tSnap.exists)) return res.status(404).json({ error: "Không tìm thấy nhóm hoặc phần bài" });
     const project = pSnap.data();
     if (!(project.memberIds || []).includes(uid)) return res.status(403).json({ error: "Bạn không ở trong nhóm này" });
+    if (planMode && project.leaderId !== uid) return res.status(403).json({ error: "Chỉ nhóm trưởng lập kế hoạch cho nhóm" });
     if (project.members?.[uid]?.role === "teacher") return res.status(403).json({ error: "ONTA AI dành cho thành viên làm bài" });
     // Quyền: nhóm có Pro (20 lượt/ngày dùng chung) hoặc người dùng có Plus cá nhân (5 lượt/ngày)
     const bill = bSnap.data();
@@ -190,7 +195,16 @@ export default async function handler(req, res) {
       others = dAll.docs.filter(d => d.id !== taskId && title[d.id] && d.data().text).map(d => ({ title: title[d.id], text: d.data().text }));
       facts = fAll.docs.map(d => d.data()).filter(f => f.name);
     }
-    const context = buildContext({ project, task: tSnap.data(), parts, reqs, draft: dSnap.exists ? dSnap.data() : null, others, facts });
+    // F08: ngữ cảnh lập kế hoạch = đề bài + rubric + số ngày tới hạn + số người (không gửi tên thành viên)
+    const today = vnDay();
+    const due = /^\d{4}-\d{2}-\d{2}$/.test(String(body.deadline || "")) ? body.deadline : project.deadline || "";
+    const days = due ? Math.max(3, Math.round((Date.parse(due) - Date.parse(today)) / 86400000)) : 14;
+    const context = planMode
+      ? [`Môn học: ${String(project.course || "").slice(0, 120)}`, `Hôm nay: ${today}. Hạn nộp: ${due || "chưa có – giả định 14 ngày"}. SỐ NGÀY TỚI HẠN: ${days}.`,
+        `Số thành viên làm bài: ${(project.memberIds || []).filter(m => project.members?.[m]?.role !== "teacher").length}.`,
+        `ĐỀ BÀI GỐC:\n"""\n${String(body.brief).slice(0, 6000)}\n"""`,
+        String(body.rubric || "").trim() ? `RUBRIC / TIÊU CHÍ CHẤM:\n"""\n${String(body.rubric).slice(0, 2000)}\n"""` : "Không có rubric."].join("\n\n")
+      : buildContext({ project, task: tSnap.data(), parts, reqs, draft: dSnap.exists ? dSnap.data() : null, others, facts });
 
     let r;
     try { r = provider() === "claude" ? await callClaude(new Anthropic(), { mode, context, prompt: body.prompt }) : await callGemini({ mode, context, prompt: body.prompt }); }
@@ -203,6 +217,12 @@ export default async function handler(req, res) {
     if (r.refused) return res.status(200).json({ ok: false, error: "ONTA AI không trả lời yêu cầu này. Hãy hỏi về nội dung phần bài." });
     if (!r.data) return res.status(502).json({ error: "ONTA AI trả kết quả không đọc được – thử lại." });
 
+    if (planMode) {
+      // Kế hoạch AI chỉ là đề xuất: kiểm tra bằng logic lập trình (hạn, mốc nháp, vòng tròn, trùng việc, yêu cầu chưa có người làm)
+      const rub = parseRubric(String(body.rubric || ""));
+      const checked = validatePlan({ ...r.data, days, deadline: due, rubric: r.data.rubric?.length ? r.data.rubric : rub.items });
+      r.data = { ...checked.plan, unclear: due ? (checked.plan.unclear || []).filter(u => !/hạn nộp/i.test(u)) : checked.plan.unclear, note: r.data.note || "", issues: checked.issues, ok: checked.ok, source: "ai" };
+    }
     const at = new Date().toISOString();
     const note = { result: r.data, at, by: uid, provider: provider(), ...(mode === "write" || mode === "chat" || (mode === "sources" && body.prompt) ? { prompt: String(body.prompt || "").slice(0, 500) } : {}) };
     await pRef.collection("aiNotes").doc(taskId).set({ [mode]: note, updatedAt: at }, { merge: true });

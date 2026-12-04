@@ -28,6 +28,8 @@ import { answered } from "../lib/workDesk.js";
 import { isFixTask } from "../lib/delivery.js";
 import { STEPS, outlineStatus, itemNo, headingHtml, startTip, crossCheck, readyList } from "../lib/taskWork.js";
 import { ITEM_STATE, deskItems, setMark, checklistFrom, itemCounts, toolOf, beforeStart, checkBeforeSubmit, handoffItems, deskStep } from "../lib/taskItems.js";
+import { FrameGate } from "../components/PlanFrame.jsx";
+import { myFrame, frameAcked } from "../lib/planF08.js";
 import "./taskwork.css";
 
 const hm = iso => (iso ? new Date(iso).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) : "");
@@ -62,10 +64,13 @@ function TaskWorkBody({ project, task, tasks }) {
   const isLeader = role === "leader";
   const canWork = canWorkOn(project, task, user.id) && role !== "teacher";
   const locked = ["submitted", "approved"].includes(task.status);
-  const canEdit = canWork && !locked;
 
   // ---------- Dữ liệu ----------
   const [draft, setDraft] = useState(undefined);
+  // F08: nhóm Pro đã chốt bộ khung chung → người làm phần này xác nhận (đúng phiên bản của phần) trước khi viết / nộp
+  const frameMine = useMemo(() => (pro ? myFrame(project.frame, task.id, tasks) : null), [pro, project.frame, task.id, tasks]);
+  const frameGate = Boolean(frameMine && canWork && task.assigneeId === user.id && !locked && draft !== undefined && !frameAcked(project.frame, task.id, draft));
+  const canEdit = canWork && !locked && !frameGate;
   const [drafts, setDrafts] = useState({});
   const [facts, setFacts] = useState([]);
   const [docs, setDocs] = useState([]);
@@ -310,6 +315,7 @@ function TaskWorkBody({ project, task, tasks }) {
   const pickFile = f => { if (!f) return; const why = fileProblem(f); if (why) { notify(why, "error"); return; } setEvFile(f); };
   const submit = async () => {
     if (!canWork || locked) return;
+    if (frameGate) { notify("Xác nhận bộ khung chung trước khi nộp phần này.", "error"); window.scrollTo({ top: 0, behavior: "smooth" }); return; }
     const hasUrl = evUrl.trim() && isValidUrl(evUrl);
     if (evUrl.trim() && !hasUrl) { notify("Link minh chứng chưa đúng – sửa hoặc xoá link.", "error"); flash(progRef.current); return; }
     if (!(await flush())) return;
@@ -439,7 +445,7 @@ function TaskWorkBody({ project, task, tasks }) {
                                 </form>
                               )}
                             </div>
-                            {canWork && !locked ? (
+                            {canEdit ? (
                               <select className={`tw-isel ${x.state}`} value={x.state} onChange={e => markItem(x, e.target.value)} aria-label={`Trạng thái đầu mục ${x.title}`}>
                                 {Object.entries(ITEM_STATE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                               </select>
@@ -508,7 +514,9 @@ function TaskWorkBody({ project, task, tasks }) {
             {steps.map((s, i) => { const warn = i === 0 && i < step && needs.length > 0 && !locked; return <li key={s} className={warn ? "warn" : i < step ? "done" : i === step ? "now" : ""}><button onClick={() => goStep(i)} title={warn ? "Còn thông tin chưa rõ" : ""}><i>{warn ? "!" : i < step ? "✓" : i + 1}</i>{s}</button></li>; })}
           </ol>
 
-          {needs.length > 0 && !locked && role !== "teacher" && (
+          {frameGate && <FrameGate project={project} task={task} tasks={tasks} draft={draft} saveDraftPatch={saveDraftPatch} />}
+
+          {!frameGate && needs.length > 0 && !locked && role !== "teacher" && (
             <div className="tw-needs" role="note">
               <b>Hiểu yêu cầu</b>
               <ul>{needs.map(n => <li key={n.key} className={n.dep ? "dep" : ""}>{n.text}</li>)}</ul>
@@ -520,7 +528,7 @@ function TaskWorkBody({ project, task, tasks }) {
             </div>
           )}
 
-          {pro && (
+          {pro && !frameGate && (
             <section className={`tw-frame ${official.length ? "" : "none"}`}>
               <span className="tw-frame-ic"><Ic d={ICON.crown} s={22} /></span>
               <div>

@@ -1,6 +1,7 @@
 // BACKEND DEMO – lưu toàn bộ dữ liệu trong localStorage của trình duyệt.
 // Có cùng giao diện (API) với backend-firebase.js nên giao diện React không cần biết đang dùng loại nào.
 // Mẹo: mở 2 tab, đăng nhập 2 tài khoản khác nhau – dữ liệu tự đồng bộ giữa các tab.
+import { rulePlan, validatePlan } from "../lib/planF08.js";
 import { buildSeed, buildDemoBilling, DEMO_USERS } from "./seed.js";
 import { fileToBase64, base64ToBlob, idbPut, idbGet } from "../lib/fileStore.js";
 import { buildShowcase, SHOWCASE_USER } from "./showcase.js";
@@ -724,8 +725,16 @@ export const backend = {
   // ---------- Thanh toán (demo): giả lập webhook SePay bằng đúng logic của máy chủ ----------
   // ONTA AI ở bản demo: ví dụ minh hoạ (ghi rõ không phải AI thật), lưu như bản chính để xem được luồng
   async aiStatus() { return { ready: true, demo: true, limit: 20, plusLimit: 5 }; },
-  async aiRun({ pid, taskId, mode, prompt }) {
+  async aiRun({ pid, taskId, mode, prompt, brief, rubric, deadline }) {
     ensurePaid(); db.aiNotes ||= {};
+    if (mode === "plan") {
+      // Bản dùng thử: không có AI thật → kế hoạch dựng bằng quy tắc từ chính đề bài, vẫn qua bước kiểm tra như kế hoạch AI
+      if (!db.projects[pid]) throw new Error("Không tìm thấy nhóm");
+      const checked = validatePlan(rulePlan({ brief, rubricText: rubric, deadline: deadline || db.projects[pid].deadline || "" }));
+      const at = nowIso(); const note = { result: { ...checked.plan, issues: checked.issues, ok: checked.ok, source: "rules" }, at, by: currentUser()?.id || "", demo: true };
+      db.aiNotes[pid] ||= {}; db.aiNotes[pid]._plan = { plan: note, updatedAt: at }; persist();
+      return { ok: true, mode, ...note, remaining: 39 };
+    }
     const task = (db.tasks[pid] || {})[taskId]; const project = db.projects[pid];
     if (!task || !project) throw new Error("Không tìm thấy phần bài");
     const at = nowIso(); const note = { result: demoResult(mode, { task, project, draft: db.drafts?.[pid]?.[taskId] || null, prompt }), at, by: currentUser()?.id || "", demo: true, ...(prompt ? { prompt } : {}) };
