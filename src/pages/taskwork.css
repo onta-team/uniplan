@@ -296,7 +296,7 @@
 .ta-facts{list-style:none;margin:0;padding:0;display:grid;gap:4px}
 .ta-facts li{display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:8px;background:#f6f8fb;font-size:13.5px}
 .ta-facts li span{flex:1;min-width:0;overflow-wrap:anywhere}
-.ta-facts small{color:var(--tw-mute)}
+.ta-facts small{color:var(--tw-mute);display:block;font-size:12px}
 .ta-ask{position:sticky;bottom:-14px;display:grid;gap:6px;margin:4px -14px -14px;padding:10px 14px 14px;background:var(--tw-card);border-top:1px solid var(--tw-line)}
 .ta-ask small{color:#94a3b8;font-size:12px}
 .ta-ask-row{display:flex;gap:6px;align-items:center;padding:4px;border:1px solid var(--tw-line);border-radius:14px;background:var(--tw-card)}
@@ -424,3 +424,11 @@ select.tw-ist{cursor:pointer}
 .ta-iss-a input{flex:1;min-width:120px;font:inherit;font-size:12.5px;padding:5px 8px;border:1px solid #d6dbe4;border-radius:7px}
 .ta-link.mute{color:#64748b}
 .ta-ok{margin:0 0 6px;color:#15803d;font-size:13px}
+
+/* F10 – dữ liệu của phần */
+.ta-code{font-style:normal;font-size:11px;font-weight:700;padding:1px 6px;border-radius:6px;background:#eef2ff;color:#4338ca}
+.ta-facts li.old{background:#fff7ed;border-radius:8px}
+.ta-old{display:block;color:#c2410c !important}
+.ta-pick{width:100%;margin:6px 0;font:inherit;font-size:13px;padding:6px 8px;border:1px dashed #cbd5e1;border-radius:8px;background:#fff;color:#475569}
+.ta-more{margin:6px 0;font-size:13px}
+.ta-more summary{cursor:pointer;color:#64748b}

@@ -295,9 +295,11 @@ function ChangeFlow({ project, fact, tasks, docs, onDone }) {
   const [impact, setImpact] = useState(null);
   const [picked, setPicked] = useState([]);
   const [busy, setBusy] = useState(false);
+  const [drafts, setDrafts] = useState({}); // F10: bài đang viết của từng phần – biết phần nào đã chèn / còn dùng số cũ
+  useEffect(() => backend.watchDrafts(project.id, setDrafts, () => setDrafts({})), [backend, project.id]);
   const check = e => {
     e.preventDefault();
-    const r = findImpacted({ fact, oldValue: fact.value, tasks, docs });
+    const r = findImpacted({ fact, oldValue: fact.value, tasks, docs, drafts });
     setImpact(r);
     setPicked(r.tasks.map(x => x.task.id));
   };
