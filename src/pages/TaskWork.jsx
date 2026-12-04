@@ -25,6 +25,8 @@ import { ACCEPT, fileProblem, sizeText } from "../lib/fileStore.js";
 import { htmlOf, packDraft, textToHtml, MAX_HTML } from "../lib/richDoc.js";
 import { answered } from "../lib/workDesk.js";
 import { isFixTask } from "../lib/delivery.js";
+import { FrameGate } from "../components/PlanFrame.jsx";
+import { myFrame } from "../lib/planF08.js";
 import { STEPS, stepOf, outlineStatus, itemNo, headingHtml, startTip, crossCheck, readyList, mergeItems, ITEM_STATES, toolOf, contentAccess, understandGaps, handoffItems } from "../lib/taskWork.js";
 import "./taskwork.css";
 
@@ -60,10 +62,14 @@ function TaskWorkBody({ project, task, tasks }) {
   const isLeader = role === "leader";
   const canWork = canWorkOn(project, task, user.id) && role !== "teacher";
   const locked = ["submitted", "approved"].includes(task.status);
-  const canEdit = canWork && !locked;
 
   // ---------- Dữ liệu ----------
   const [draft, setDraft] = useState(undefined);
+  // F08: nhóm Pro đã chốt bộ khung chung → người làm phải xác nhận (đúng phiên bản) trước khi viết bài
+  const frame = pro ? project.frame : null;
+  const frameMine = useMemo(() => myFrame(frame, task.id, tasks), [frame, task.id, tasks]);
+  const frameGate = Boolean(frameMine && canWork && !locked && draft !== undefined && !(draft?.frameAck?.v === frame.v && draft.frameAck.state === "ok"));
+  const canEdit = canWork && !locked && !frameGate;
   const [drafts, setDrafts] = useState({});
   const [facts, setFacts] = useState([]);
   const [docs, setDocs] = useState([]);
@@ -297,6 +303,7 @@ function TaskWorkBody({ project, task, tasks }) {
   const evPick = useRef(null);
   const pickFile = f => { if (!f) return; const why = fileProblem(f); if (why) { notify(why, "error"); return; } setEvFile(f); };
   const submit = async () => {
+    if (frameGate) { notify("Xác nhận bộ khung chung trước khi nộp phần này.", "error"); return; }
     if (!canWork || locked) return;
     const hasUrl = evUrl.trim() && isValidUrl(evUrl);
     if (evUrl.trim() && !hasUrl) { notify("Link minh chứng chưa đúng – sửa hoặc xoá link.", "error"); flash(progRef.current); return; }
@@ -555,12 +562,12 @@ function TaskWorkBody({ project, task, tasks }) {
             <section className={`tw-frame ${official.length ? "" : "none"}`}>
               <span className="tw-frame-ic"><Ic d={ICON.crown} s={22} /></span>
               <div>
-                <b>{official.length ? "Bộ khung nhóm đã xác nhận" : "Nhóm trưởng chưa xác nhận bộ khung cho phần này"}</b>
+                <b>{official.length ? "Dàn ý phần này đã được nhóm trưởng chốt" : "Nhóm trưởng chưa chốt dàn ý cho phần này"}</b>
                 <span>{official.length ? `Cấu trúc, phạm vi và quy chuẩn trình bày đã được nhóm thống nhất${task.outlineAt ? ` · ${memberName(project, task.outlineBy || project.leaderId)} xác nhận ${formatDate(task.outlineAt.slice(0, 10))}` : ""}.` : isLeader ? "Đặt các mục cần viết để thành viên làm đúng phạm vi và dễ ghép bài." : "Bạn vẫn viết được; khi nhóm trưởng xác nhận, các mục cần viết sẽ hiện ở cột Dàn ý."}</span>
               </div>
               {official.length ? <button className="btn btn-outline btn-small" onClick={() => setMenu(m => (m === "frame" ? "" : "frame"))}><Ic d={ICON.file} s={16} />Xem bộ khung</button>
                 : isLeader ? <button className="btn btn-outline btn-small" onClick={() => setEditOutline(outlineItems.length ? outlineItems.map(x => ({ ...x })) : [{ id: uid("ol"), title: "", hint: "" }])}>Tạo bộ khung</button>
-                  : <button className="btn btn-outline btn-small" onClick={() => actions.addTaskComment(project, task, "Nhờ nhóm trưởng xác nhận bộ khung (các mục cần viết) cho phần này.").then(() => notify("Đã nhắn nhóm trưởng trong bình luận của việc.", "success")).catch(() => {})}>Nhắc nhóm trưởng</button>}
+                  : <button className="btn btn-outline btn-small" onClick={() => actions.addTaskComment(project, task, "Nhờ nhóm trưởng chốt dàn ý (các mục cần viết) cho phần này.").then(() => notify("Đã nhắn nhóm trưởng trong bình luận của việc.", "success")).catch(() => {})}>Nhắc nhóm trưởng</button>}
               {menu === "frame" && (
                 <div className="tw-frame-pop" role="dialog" aria-label="Bộ khung bài chung">
                   <div className="tw-row sb"><b>Bộ khung bài chung</b><button className="tw-x" aria-label="Đóng" onClick={() => setMenu("")}>×</button></div>
@@ -601,6 +608,7 @@ function TaskWorkBody({ project, task, tasks }) {
               </div>
             </div>
 
+            {frameGate && <FrameGate project={project} task={task} tasks={tasks} draft={draft} saveDraftPatch={saveDraftPatch} />}
             {docCard}
             {pending && (
               <div className="tw-confirm" role="alertdialog" aria-label="Nhập file">

@@ -33,12 +33,14 @@ test("tính năng thử nghiệm dùng được với gói đủ hạng; sắp c
 });
 
 test("thứ tự công bố đúng như đã chốt; Change Control dành cho Pro", () => {
-  assert.deepEqual(publicFeatures().map(f => f.id), ["rescue_assist", "work_desk", "rescue_mission", "group_delivery", "requirement_checker", "study_engine", "document_repair", "library", "project_studio", "change_control"]);
+  assert.deepEqual(publicFeatures().map(f => f.id), ["rescue_assist", "work_desk", "rescue_mission", "group_delivery", "ai_planning", "requirement_checker", "study_engine", "document_repair", "library", "project_studio", "change_control"]);
   assert.deepEqual(publicFeatures().filter(f => f.extra).map(f => f.id), ["study_engine", "document_repair", "library", "change_control"]);
   assert.equal(canUse("group_delivery", { tier: "pro" }), true);
   assert.equal(canUse("group_delivery", { tier: "plus" }), false);
   assert.equal(canUse("change_control", { tier: "pro" }), true);
   assert.equal(canUse("change_control", { tier: "plus" }), false);
+  assert.equal(canUse("ai_planning", { tier: "pro" }), true);
+  assert.equal(canUse("ai_planning", { tier: "plus" }), false);
 });
 
 test("mỗi tính năng công bố đều ghi rõ phần nào có ngay, phần nào cần AI", () => {
