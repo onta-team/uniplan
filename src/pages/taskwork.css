@@ -372,3 +372,46 @@
 .tw-helpbar .btn{margin-left:auto}
 [data-theme="dark"] .tw-stuck,[data-theme="dark"] .tw-helpbar{background:#2a2433;border-color:#4a3a2a;color:var(--text)}
 [data-theme="dark"] .tw-helpbar span{color:var(--text)}
+
+/* ===== F07 – đầu mục có đầu ra / đầu vào / trạng thái tự đánh dấu ===== */
+.tw-ol .f-done i{background:#16a34a;color:#fff}
+.tw-ol .f-waiting i{background:#fef3c7;color:#b45309}
+.tw-ol .f-waiting span em{color:#b45309}
+.tw-ol li{border-radius:10px}
+.tw-ol .tw-io{-webkit-line-clamp:2}
+.tw-ol .tw-io b{font-size:12.5px;font-weight:700;color:#475569}
+.tw-ol li>.tw-io.in{display:block;margin:0 8px 4px 44px;color:var(--tw-mute);font-size:12.5px}
+.tw-ol li>.tw-io.in a{color:var(--acc)}
+.tw-mark{display:flex;gap:4px;flex-wrap:wrap;margin:0 8px 6px 44px}
+.tw-mark button{width:auto;padding:3px 9px;border:1px solid var(--tw-line);border-radius:999px;background:#fff;font-size:12px;color:#475569;cursor:pointer}
+.tw-mark button:hover{background:var(--tw-card)}
+.tw-mark button.on{background:var(--acc-soft);border-color:var(--acc);color:var(--acc);font-weight:700}
+.tw-mark button:disabled{opacity:.5;cursor:default}
+.tw-waitf{display:grid;gap:6px;margin:0 8px 8px 44px}
+.tw-waitf input{padding:7px 10px;border:1px solid var(--tw-line);border-radius:8px;font:inherit;font-size:13px}
+.tw-oledit .tw-olrow input+input,.tw-oledit .tw-olrow textarea+input{margin-top:4px}
+.tw-fi-cl li.wait i{background:#fef3c7;color:#b45309;font-style:normal}
+.tw-fi-cl li.wait small{color:#b45309}
+
+/* Tài liệu đang làm (liên kết một lần, dùng xuyên suốt 4 bước) */
+.tw-doccard{display:grid;gap:6px;margin:0 0 12px;padding:12px 14px;border:1px solid var(--tw-line);border-radius:12px;background:var(--tw-card,#f8fafc)}
+.tw-dc-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tw-dc-top>span:nth-child(2){display:grid;flex:1;min-width:180px}
+.tw-dc-top b{font-size:14.5px}
+.tw-dc-top small{color:var(--tw-mute);font-size:12.5px}
+.tw-dc-ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:#e8f0fe;color:#1a73e8;flex:none}
+.tw-dc-acc{display:flex;justify-content:space-between;gap:8px;padding-top:8px;border-top:1px solid var(--tw-line);font-size:13px;color:#475569}
+.tw-dc-acc em{font-style:normal;font-weight:700}
+.tw-dc-acc em.ok{color:#15803d}
+.tw-dc-acc em.warn{color:#c2410c}
+
+/* Bước 1 – còn thiếu thông tin / phải chờ / tài liệu cần dùng */
+.tw-under{display:grid;gap:10px;margin-top:10px;grid-column:1/-1}
+.tw-under>div{padding:10px 12px;border-radius:10px;background:#f8fafc;border:1px solid var(--tw-line);font-size:13.5px}
+.tw-under>div.warn{background:#fffbeb;border-color:#fde68a}
+.tw-under>div.miss{background:#fff7ed;border-color:#fed7aa}
+.tw-under ul{margin:6px 0 4px;padding-left:18px}
+.tw-under small{color:var(--tw-mute)}
+.tw-hitems{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:2px;font-size:13px}
+.tw-hitems li.done{color:#15803d}
+.tw-hitems li small{color:var(--tw-mute)}
