@@ -400,7 +400,7 @@ function TaskWorkBody({ project, task, tasks }) {
         {fq.check && <ul className="tw-fi-cl">{doneList.map(x => (
           <li key={x.key} className={x.ok ? "ok" : x.wait ? "wait" : ""}><button onClick={x.go} title={x.title}><i aria-hidden="true">{x.ok ? "✓" : x.wait ? "…" : ""}</i><span>{x.label}{x.wait && <small> · chờ đầu vào</small>}</span></button></li>
         ))}</ul>}
-        <small className="tw-mute">Đầu mục tự tích khi bài trong ONTA đủ 30 từ, hoặc khi bạn bấm “Đã xong” (làm trên Google Docs). Kiểm tra bằng quy tắc, không phải AI.</small>
+        <small className="tw-mute">Tự tích khi mục đủ 30 từ, hoặc khi bạn chọn “Đã xong”.</small>
       </div></section>
       <p className="tw-fi-up">Cần gợi ý, dàn ý theo đề bài và AI góp ý? <button className="tw-link" onClick={() => navigate("/bang-gia")}>Xem ONTA Plus</button></p>
     </aside>
@@ -412,9 +412,9 @@ function TaskWorkBody({ project, task, tasks }) {
                           <div key={x.id} className="tw-olrow">
                             <span>{itemNo(partNo, i)}</span>
                             <div><input value={x.title} onChange={e => setEditOutline(l => l.map((y, j) => (j === i ? { ...y, title: e.target.value } : y)))} placeholder="Tên mục, VD: Mô tả vấn đề" aria-label={`Tên mục ${i + 1}`} autoFocus={i === editOutline.length - 1 && !x.title} />
-                              <textarea rows={2} value={x.hint} onChange={e => setEditOutline(l => l.map((y, j) => (j === i ? { ...y, hint: e.target.value } : y)))} placeholder="Nội dung cần làm, VD: Độ tuổi, thu nhập, nhu cầu, tần suất mua hàng" aria-label={`Nội dung cần làm của mục ${i + 1}`} />
-                              <input value={x.output || ""} onChange={e => setEditOutline(l => l.map((y, j) => (j === i ? { ...y, output: e.target.value } : y)))} placeholder="Đầu ra, VD: Bảng mô tả chân dung khách hàng" aria-label={`Đầu ra của mục ${i + 1}`} />
-                              <input value={x.input || ""} onChange={e => setEditOutline(l => l.map((y, j) => (j === i ? { ...y, input: e.target.value } : y)))} placeholder="Tài liệu đầu vào – tên hoặc link (nếu có)" aria-label={`Tài liệu đầu vào của mục ${i + 1}`} /></div>
+                              <textarea rows={2} value={x.hint} onChange={e => setEditOutline(l => l.map((y, j) => (j === i ? { ...y, hint: e.target.value } : y)))} placeholder="Nội dung cần làm" aria-label={`Nội dung cần làm của mục ${i + 1}`} />
+                              <input value={x.output || ""} onChange={e => setEditOutline(l => l.map((y, j) => (j === i ? { ...y, output: e.target.value } : y)))} placeholder="Đầu ra" aria-label={`Đầu ra của mục ${i + 1}`} />
+                              <input value={x.input || ""} onChange={e => setEditOutline(l => l.map((y, j) => (j === i ? { ...y, input: e.target.value } : y)))} placeholder="Đầu vào (tên hoặc link)" aria-label={`Tài liệu đầu vào của mục ${i + 1}`} /></div>
                             <div className="tw-olbtn">
                               <button aria-label="Lên" disabled={!i} onClick={() => setEditOutline(l => { const n = [...l]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; return n; })}>↑</button>
                               <button aria-label="Xuống" disabled={i === editOutline.length - 1} onClick={() => setEditOutline(l => { const n = [...l]; [n[i + 1], n[i]] = [n[i], n[i + 1]]; return n; })}>↓</button>
@@ -433,22 +433,23 @@ function TaskWorkBody({ project, task, tasks }) {
                             <i aria-hidden="true">{x.final === "done" ? "✓" : itemNo(partNo, i)}</i>
                             <span><b>{x.title}</b>{x.hint && <small>{x.hint}</small>}
                               {x.output && <small className="tw-io"><b>Đầu ra:</b> {x.output}</small>}
-                              <em>{x.final === "waiting" ? `Chờ đầu vào${x.mark?.note ? `: ${x.mark.note}` : ""}` : x.manual ? "Đã xong (bạn xác nhận)" : x.state === "missing" ? (canEdit ? "Chưa có trong bài · bấm để thêm" : "Chưa có trong bài") : x.state === "empty" ? "Chưa viết" : `${x.words} từ${x.final === "done" ? "" : x.mark?.state === "doing" ? " · đang làm" : ""}`}</em></span>
+                              {x.input && <small className="tw-io"><b>Đầu vào:</b> {isUrl(x.input) ? "tài liệu đính kèm" : x.input}</small>}
+                              {!x.manual && x.final !== "waiting" && <em>{x.state === "missing" ? (canEdit ? "Chưa có trong bài · bấm để thêm" : "Chưa có trong bài") : x.state === "empty" ? "Chưa viết" : `${x.words} từ`}</em>}</span>
                           </button>
-                          {x.input && <small className="tw-io in"><b>Đầu vào:</b> {isUrl(x.input) ? <a href={x.input.trim()} target="_blank" rel="noreferrer">Mở tài liệu ↗</a> : x.input}</small>}
-                          {canWork && !locked && (
-                            <div className="tw-mark" role="group" aria-label={`Trạng thái mục ${itemNo(partNo, i)}`}>
-                              {["doing", "waiting", "done"].map(k => (
-                                <button key={k} className={x.mark?.state === k || (k === "done" && x.final === "done") ? "on" : ""} aria-pressed={x.mark?.state === k}
-                                  disabled={k === "done" && x.state === "done"}
-                                  title={k === "done" && x.state === "done" ? "Bài trong ONTA đã đủ nội dung cho mục này" : k === "waiting" ? "Đang chờ dữ liệu / phần của người khác – vẫn làm được các mục khác" : ""}
-                                  onClick={() => (k === "waiting" ? setWaitFor({ id: x.id, note: x.mark?.note || "" }) : setMark(x.id, x.mark?.state === k ? "todo" : k))}>{ITEM_STATES[k].label}</button>
-                              ))}
-                            </div>
-                          )}
+                          <div className="tw-mark">
+                            {x.input && isUrl(x.input) && <a href={x.input.trim()} target="_blank" rel="noreferrer">Mở đầu vào ↗</a>}
+                            {x.state === "done" ? <span className="tw-st done">✓ Đủ nội dung</span>
+                              : canWork && !locked ? (
+                                <select className={`tw-st ${x.final}`} value={x.mark?.state && x.mark.state !== "todo" ? x.mark.state : x.final === "doing" ? "doing" : "todo"} aria-label={`Trạng thái mục ${itemNo(partNo, i)}`}
+                                  onChange={e => (e.target.value === "waiting" ? setWaitFor({ id: x.id, note: x.mark?.note || "" }) : setMark(x.id, e.target.value))}>
+                                  <option value="todo">Chưa làm</option><option value="doing">Đang làm</option><option value="waiting">Chờ đầu vào</option><option value="done">Đã xong</option>
+                                </select>
+                              ) : <span className={`tw-st ${x.final}`}>{ITEM_STATES[x.final].label}</span>}
+                            {x.final === "waiting" && x.mark?.note && waitFor?.id !== x.id && <small className="tw-wnote">{x.mark.note}</small>}
+                          </div>
                           {waitFor?.id === x.id && (
                             <form className="tw-waitf" onSubmit={e => { e.preventDefault(); setMark(x.id, "waiting", waitFor.note); }}>
-                              <input value={waitFor.note} onChange={e => setWaitFor({ ...waitFor, note: e.target.value })} placeholder="Đang chờ gì? VD: Dữ liệu khảo sát từ Lan" aria-label="Đang chờ đầu vào gì" maxLength={200} autoFocus />
+                              <input value={waitFor.note} onChange={e => setWaitFor({ ...waitFor, note: e.target.value })} placeholder="Đang chờ gì?" aria-label="Đang chờ đầu vào gì" maxLength={200} autoFocus />
                               <div className="tw-row"><button className="btn btn-primary btn-small">Lưu</button><button type="button" className="btn btn-outline btn-small" onClick={() => setWaitFor(null)}>Huỷ</button></div>
                             </form>
                           )}
@@ -464,47 +465,29 @@ function TaskWorkBody({ project, task, tasks }) {
   </>;
 
   // F07 – Bước 1: thông tin còn thiếu, việc phải chờ, tài liệu cần dùng (từ dữ liệu thật của việc)
-  const inputs = [...(task.link ? [{ key: "task", name: "Tài liệu của việc", url: task.link }] : []), ...outlineItems.filter(x => x.input).map((x, i) => ({ key: x.id || i, name: x.title, url: isUrl(x.input) ? x.input.trim() : "", text: isUrl(x.input) ? "" : x.input }))];
+  const inputs = task.link ? [{ key: "task", name: "Tài liệu của việc", url: task.link }] : []; // đầu vào riêng từng đầu mục hiện ngay trong đầu mục
   const askLeader = () => actions.addTaskComment(project, task, `Nhờ nhóm trưởng bổ sung cho phần này: ${gaps.missing.map(g => g.text.toLowerCase()).join("; ")}.`).then(() => notify("Đã nhắn nhóm trưởng ở phần Trao đổi của việc.", "success")).catch(() => {});
-  const understandBody = (gaps.missing.length > 0 || gaps.waits.length > 0 || inputs.length > 0) && (
-    <div className="tw-under">
-      {inputs.length > 0 && <div><b>Tài liệu cần dùng</b><ul>{inputs.map(m => <li key={m.key}>{m.url ? <a href={m.url} target="_blank" rel="noreferrer">{m.name} ↗</a> : <span>{m.name}: {m.text}</span>}</li>)}</ul></div>}
-      {gaps.waits.length > 0 && <div className="warn"><b>Phần này cần kết quả từ</b><ul>{gaps.waits.map(w => <li key={w.id}>{w.title} <small>· {STATUS[w.status]?.label || w.status}{tasks.find(t => t.id === w.id)?.assigneeId ? ` · ${memberName(project, tasks.find(t => t.id === w.id).assigneeId)}` : ""}</small></li>)}</ul><small>Bạn vẫn làm được các mục không phụ thuộc. Mục đang chờ thì bấm “Chờ đầu vào”.</small></div>}
-      {gaps.missing.length > 0 && <div className="miss"><b>Còn thiếu thông tin</b><ul>{gaps.missing.map(g => <li key={g.key}>{g.text}</li>)}</ul>
-        {isLeader ? <button className="tw-link" onClick={() => openModal("taskForm", { project, task })}>Sửa việc để bổ sung →</button> : role !== "teacher" && <button className="tw-link" onClick={askLeader}>Hỏi nhóm trưởng →</button>}</div>}
+  // Bước 1 gọn: đầu vào + việc phải chờ nằm ngay trong khung “Đầu ra”; chỉ báo thiếu những gì các khung khác chưa nói
+  const waitTitle = w => { const t = tasks.find(x => x.id === w.id); return `${w.title} · ${STATUS[w.status]?.label || w.status}${t?.assigneeId ? ` · ${memberName(project, t.assigneeId)}` : ""}`; };
+  const extraMissing = gaps.missing.filter(g => !["output", "scope"].includes(g.key));
+  const inputsBody = (inputs.length > 0 || gaps.waits.length > 0 || extraMissing.length > 0) && (
+    <div className="tw-inputs">
+      {gaps.waits.length > 0 && <p><b>Cần kết quả từ:</b> {gaps.waits.map((w, i) => <span key={w.id}>{i > 0 && "; "}{waitTitle(w)}</span>)}</p>}
+      {inputs.length > 0 && <p><b>Tài liệu cần dùng:</b> {inputs.map((m, i) => <span key={m.key}>{i > 0 && "; "}{m.url ? <a href={m.url} target="_blank" rel="noreferrer">{m.name} ↗</a> : `${m.name}: ${m.text}`}</span>)}</p>}
+      {extraMissing.length > 0 && <p className="tw-miss">Còn thiếu: {extraMissing.map(g => g.text.toLowerCase()).join("; ")}.{" "}
+        {isLeader ? <button className="tw-link" onClick={() => openModal("taskForm", { project, task })}>Sửa việc</button> : role !== "teacher" && <button className="tw-link" onClick={askLeader}>Hỏi nhóm trưởng</button>}</p>}
     </div>
   );
-  // F07 – Tài liệu đang làm: liên kết một lần, dùng xuyên suốt 4 bước; nói rõ ONTA đọc được nội dung tới đâu
-  const docCard = (
-    <div className={`tw-doccard ${access.state}`}>
-      {docUrl ? (
-        <div className="tw-dc-top">
-          <span className="tw-dc-ic"><Ic d={ICON.file} s={20} /></span>
-          <span><b>{task.title}</b><small>{toolOf(docUrl)} · Đã liên kết</small></span>
-          <a className="btn btn-outline btn-small" href={docUrl} target="_blank" rel="noreferrer"><Ic d={ICON.ext} s={15} />Mở tài liệu</a>
-          {canEdit && <button className="tw-link" onClick={() => setMenu("docs")}>Đổi</button>}
-          {canEdit && <button className="tw-link" onClick={() => { if (window.confirm("Bỏ liên kết tài liệu này?")) saveDraftPatch({ docUrl: "" }); }}>Bỏ</button>}
-        </div>
-      ) : (
-        <div className="tw-dc-top">
-          <span className="tw-dc-ic"><Ic d={ICON.file} s={20} /></span>
-          <span><b>Bạn làm bài ở đâu?</b><small>Viết trực tiếp bên dưới, hoặc làm trên công cụ quen thuộc rồi gắn link một lần.</small></span>
-          {canEdit && <button className="btn btn-outline btn-small" onClick={() => setMenu("docs")}><Ic d={ICON.link} s={15} />Gắn link tài liệu</button>}
-        </div>
-      )}
-      <div className="tw-dc-acc">
-        <span>Khả năng ONTA đọc nội dung</span><em className={access.ok ? "ok" : "warn"}>{access.label}</em>
-      </div>
-      <small className="tw-mute">{access.detail}</small>
-      {canEdit && access.state === "link" && (
-        <div className="tw-row">
-          <button className="btn btn-soft btn-small" onClick={() => { goStep(1); notify("Dán (Ctrl+V) phần cần kiểm tra vào Bàn làm bài – định dạng từ Docs được giữ.", "info"); }}>Dán nội dung cần kiểm tra</button>
-          <button className="btn btn-soft btn-small" onClick={() => fileRef.current?.click()}>Tải bản Word (.docx) thay thế</button>
-        </div>
-      )}
-      {docUrl && access.state === "link" && <small className="tw-mute">Đọc thẳng từ Google Docs (cấp quyền Google) chưa hỗ trợ ở bản này.</small>}
+  // Tài liệu đang làm: một dòng ngay dưới thanh công cụ (nút Liên kết Docs / Tải file đã ở trên, không lặp lại)
+  const docBar = docUrl ? (
+    <div className={`tw-docbar ${access.ok ? "ok" : "warn"}`}>
+      <Ic d={ICON.file} s={16} />
+      <span className="tw-db-t"><b>{toolOf(docUrl)}</b> · Đã liên kết</span>
+      <a href={docUrl} target="_blank" rel="noreferrer">Mở tài liệu ↗</a>
+      <span className="tw-db-s" title={access.detail}>{access.state === "link" ? "ONTA chưa đọc được nội dung" : access.state === "copy" ? `Bản sao: ${draft?.contentFrom?.name}` : "ONTA đọc được bài"}</span>
+      {canEdit && <button className="tw-link" onClick={() => { if (window.confirm("Bỏ liên kết tài liệu này?")) saveDraftPatch({ docUrl: "" }); }}>Bỏ</button>}
     </div>
-  );
+  ) : null;
 
   const primaryLabel = pro ? "Gửi để duyệt" : "Nộp kết quả";
   const primary = canWork && (
@@ -558,7 +541,7 @@ function TaskWorkBody({ project, task, tasks }) {
             {steps.map((s, i) => <li key={s} className={i < step ? "done" : i === step ? "now" : ""}><button onClick={() => goStep(i)}><i>{i < step ? "✓" : i + 1}</i>{s}</button></li>)}
           </ol>
 
-          {pro && (
+          {pro && !(frameMine && !official.length) && (
             <section className={`tw-frame ${official.length ? "" : "none"}`}>
               <span className="tw-frame-ic"><Ic d={ICON.crown} s={22} /></span>
               <div>
@@ -584,6 +567,8 @@ function TaskWorkBody({ project, task, tasks }) {
             </section>
           )}
 
+          {frameGate && <FrameGate project={project} task={task} tasks={tasks} draft={draft} saveDraftPatch={saveDraftPatch} />}
+
           <section className="tw-desk" ref={deskRef}>
             <div className="tw-desk-h">
               <h2>Bàn làm bài</h2>
@@ -608,8 +593,7 @@ function TaskWorkBody({ project, task, tasks }) {
               </div>
             </div>
 
-            {frameGate && <FrameGate project={project} task={task} tasks={tasks} draft={draft} saveDraftPatch={saveDraftPatch} />}
-            {docCard}
+            {docBar}
             {pending && (
               <div className="tw-confirm" role="alertdialog" aria-label="Nhập file">
                 <span><b>{pending.name}</b> – bài đang có nội dung. Nhập thế nào?</span>
@@ -623,13 +607,13 @@ function TaskWorkBody({ project, task, tasks }) {
               <div className="tw-out">
                 <span className="tw-req-ic"><Ic d="M5 21V4M5 4h11l-2 4 2 4H5" s={22} /></span>
                 <div><b>Đầu ra cần bàn giao</b>{task.expectedOutput ? <p>{task.expectedOutput}</p> : <p className="tw-mute">{isLeader ? "Chưa ghi đầu ra – sửa việc để thêm." : `Chưa ghi rõ đầu ra. Hỏi ${memberName(project, project.leaderId)} ở ô Trao đổi với nhóm.`}</p>}
-                  {task.description && <p className="tw-desc">{task.description}</p>}</div>
+                  {task.description && <p className="tw-desc">{task.description}</p>}
+                  {inputsBody}</div>
               </div>
               <div className="tw-musts">
                 <span className="tw-req-ic"><Ic d="M4 4h16v16H4zM8 12l3 3 5-6" s={22} /></span>
                 {mustsBody}
               </div>
-              {understandBody}
             </div>}
 
             {(
@@ -644,7 +628,7 @@ function TaskWorkBody({ project, task, tasks }) {
                         {task.description ? <p className="tw-desc">{task.description}</p> : null}
                         {!task.expectedOutput && !task.description && <p className="tw-mute">{isLeader ? "Chưa có mô tả – sửa việc để thêm đầu ra và mô tả." : `Chưa có mô tả. Hỏi ${memberName(project, project.leaderId)} ở ô Trao đổi với nhóm.`}</p>}
                         {mustsBody}
-                        {understandBody}
+                        {inputsBody}
                       </div>
                     )}
                     <button className="tw-fq-h" aria-expanded={fq.struct} onClick={() => setFq(f => ({ ...f, struct: !f.struct }))}><span>2. Cấu trúc cần làm</span><Ic d={fq.struct ? "M6 9l6 6 6-6" : "M9 6l6 6-6 6"} s={16} /></button>
