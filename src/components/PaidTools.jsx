@@ -22,10 +22,6 @@ const PITCH = {
     icon: "🧠", problem: "Nhóm học chung nhưng mỗi người yếu một phần, ôn mãi vẫn sai đúng chỗ cũ.",
     steps: ["Cả nhóm góp câu hỏi kèm nguồn vào một ngân hàng chung", "Mỗi người làm bài chẩn đoán – ONTA ghi lại câu sai, chủ đề chưa vững", "Luyện lại đúng câu đã sai, kiểm tra xem đã sửa được lỗi chưa", "Chủ đề yếu tự thành buổi ôn trước ngày thi (Việc của tôi, Lịch, Pomodoro)"]
   },
-  ai_planning: {
-    icon: "🧭", problem: "Nhóm trưởng mất nhiều thời gian tự đọc đề, chia việc, đặt mốc – và cả nhóm mỗi người hiểu mục tiêu một kiểu.",
-    steps: ["Dán đề bài và rubric → ONTA tách yêu cầu, chỉ ra thông tin chưa rõ", "Dàn ý tổng có liên kết giữa các phần, lịch và mốc nháp đã được kiểm tra", "Tạo việc thật, cả nhóm xác nhận bộ khung trước khi bắt đầu viết"]
-  },
   project_studio: {
     icon: "📦", problem: "Nhóm trưởng phải tự gom bài từng người, tự soát đủ chưa, rồi ghép thành hồ sơ nộp – sát hạn mới phát hiện thiếu.",
     steps: ["Kiểm tra sẵn sàng nộp: việc đã duyệt, minh chứng, yêu cầu đề bài, đóng góp", "Mỗi mục chưa ổn chỉ thẳng tới việc và người cần xử lý", "Sắp dàn ý báo cáo từ các phần đã duyệt", "Xuất hồ sơ đồ án ra Word: bìa, mục lục, từng phần, bảng yêu cầu, bảng đóng góp"]

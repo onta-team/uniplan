@@ -296,7 +296,7 @@
 .ta-facts{list-style:none;margin:0;padding:0;display:grid;gap:4px}
 .ta-facts li{display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:8px;background:#f6f8fb;font-size:13.5px}
 .ta-facts li span{flex:1;min-width:0;overflow-wrap:anywhere}
-.ta-facts small{color:var(--tw-mute);display:block;font-size:12px}
+.ta-facts small{color:var(--tw-mute)}
 .ta-ask{position:sticky;bottom:-14px;display:grid;gap:6px;margin:4px -14px -14px;padding:10px 14px 14px;background:var(--tw-card);border-top:1px solid var(--tw-line)}
 .ta-ask small{color:#94a3b8;font-size:12px}
 .ta-ask-row{display:flex;gap:6px;align-items:center;padding:4px;border:1px solid var(--tw-line);border-radius:14px;background:var(--tw-card)}
@@ -372,63 +372,3 @@
 .tw-helpbar .btn{margin-left:auto}
 [data-theme="dark"] .tw-stuck,[data-theme="dark"] .tw-helpbar{background:#2a2433;border-color:#4a3a2a;color:var(--text)}
 [data-theme="dark"] .tw-helpbar span{color:var(--text)}
-
-/* ===== F07 – đầu mục có đầu ra / đầu vào / trạng thái tự đánh dấu ===== */
-.tw-ol .f-done i{background:#16a34a;color:#fff}
-.tw-ol .f-waiting i{background:#fef3c7;color:#b45309}
-.tw-ol .f-waiting span em{color:#b45309}
-.tw-ol li{border-radius:10px}
-.tw-ol .tw-io{-webkit-line-clamp:2}
-.tw-ol .tw-io b{font-size:12.5px;font-weight:700;color:#475569}
-.tw-mark{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:-2px 8px 6px 44px;font-size:12.5px}
-.tw-mark a{color:var(--acc)}
-.tw-ist{font:inherit;font-size:12px;padding:2px 6px;border:1px solid var(--tw-line);border-radius:99px;background:#fff;color:#475569}
-select.tw-ist{cursor:pointer}
-.tw-ist.doing{border-color:var(--acc);color:var(--acc)}
-.tw-ist.waiting{border-color:#f59e0b;color:#b45309;background:#fffbeb}
-.tw-ist.done{border-color:#86efac;color:#15803d;background:#f0fdf4}
-.tw-wnote{color:#b45309}
-.tw-waitf{display:grid;gap:6px;margin:0 8px 8px 44px}
-.tw-waitf input{padding:7px 10px;border:1px solid var(--tw-line);border-radius:8px;font:inherit;font-size:13px}
-.tw-oledit .tw-olrow input+input,.tw-oledit .tw-olrow textarea+input{margin-top:4px}
-.tw-fi-cl li.wait i{background:#fef3c7;color:#b45309;font-style:normal}
-.tw-fi-cl li.wait small{color:#b45309}
-
-/* Tài liệu đang làm: một dòng dưới thanh công cụ */
-.tw-docbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;padding:8px 12px;border-radius:10px;background:#f1f6ff;font-size:13.5px}
-.tw-docbar a{color:var(--acc);font-weight:600}
-.tw-db-s{margin-left:auto;font-size:12.5px;font-weight:600;padding:2px 9px;border-radius:99px;background:#fff7ed;color:#c2410c}
-.tw-docbar.ok .tw-db-s{background:#f0fdf4;color:#15803d}
-/* Bước 1: đầu vào / việc phải chờ trong khung Đầu ra */
-.tw-inputs{display:grid;gap:3px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--tw-line);font-size:13px}
-.tw-inputs p{margin:0}
-.tw-inputs .tw-miss{color:#b45309}
-.tw-hitems{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:2px;font-size:13px}
-.tw-hitems li.done{color:#15803d}
-.tw-hitems li small{color:var(--tw-mute)}
-.tw-mark select.tw-ist{width:auto;max-width:100%}
-
-/* F09 – cảnh báo đối chiếu */
-.ta-issues{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:8px}
-.ta-iss{padding:10px 12px;border-radius:10px;background:#fff7ed;border:1px solid #fed7aa;display:grid;gap:5px;font-size:13px}
-.ta-iss.duplicate,.ta-iss.link,.ta-iss.scope{background:#fffbeb;border-color:#fde68a}
-.ta-iss-h{margin:0;display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
-.ta-iss-h em{font-style:normal;font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px;background:#fff;color:#c2410c}
-.ta-ev{list-style:none;margin:0;padding:0;display:grid;gap:3px}
-.ta-ev li{display:flex;justify-content:space-between;gap:8px;padding:5px 8px;border-radius:7px;background:#fff}
-.ta-ev li span{color:#64748b;font-size:12px}
-.ta-ev q{font-size:12px;color:#334155;text-align:right}
-.ta-iss small{color:#64748b;font-size:12px}
-.ta-iss .ta-sent{color:#15803d}
-.ta-iss-a{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-.ta-iss-a input{flex:1;min-width:120px;font:inherit;font-size:12.5px;padding:5px 8px;border:1px solid #d6dbe4;border-radius:7px}
-.ta-link.mute{color:#64748b}
-.ta-ok{margin:0 0 6px;color:#15803d;font-size:13px}
-
-/* F10 – dữ liệu của phần */
-.ta-code{font-style:normal;font-size:11px;font-weight:700;padding:1px 6px;border-radius:6px;background:#eef2ff;color:#4338ca}
-.ta-facts li.old{background:#fff7ed;border-radius:8px}
-.ta-old{display:block;color:#c2410c !important}
-.ta-pick{width:100%;margin:6px 0;font:inherit;font-size:13px;padding:6px 8px;border:1px dashed #cbd5e1;border-radius:8px;background:#fff;color:#475569}
-.ta-more{margin:6px 0;font-size:13px}
-.ta-more summary{cursor:pointer;color:#64748b}

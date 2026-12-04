@@ -9,8 +9,6 @@ import { Avatar } from "./ui.jsx";
 import { memberName } from "../lib/task.js";
 import { copyText } from "../lib/utils.js";
 import { resultText } from "../lib/aiStudio.js";
-import { ISSUE_LABEL } from "../lib/crossF09.js";
-import { factCodes, factVersion, factsForTask, factUseState, recordUse, materialsForTask, toggleMaterial } from "../lib/sharedF10.js";
 import { esc, textToHtml } from "../lib/richDoc.js";
 import { searchLibrary } from "../lib/docTools.js";
 import { navigate } from "../lib/router.js";
@@ -89,68 +87,13 @@ function useTaskAi({ project, task, draftText, sources, criteria, fallbackFor })
 
 const Origin = ({ cur }) => <small className="ta-src">{cur.rule ? "Theo quy tắc – không phải AI" : cur.demo ? "Ví dụ minh hoạ – không phải AI thật" : cur.provider === "gemini" ? "AI gợi ý (Gemini)" : "AI gợi ý"} · {when(cur.at)}{cur.rule || cur.demo ? "" : " – kiểm tra lại trước khi dùng"}</small>;
 
-/** F09: một cảnh báo đối chiếu – bằng chứng hai phía, căn cứ, và 3 thao tác (xem vị trí / gửi yêu cầu sửa / không phải lỗi). */
-function IssueItem({ x, onIssue }) {
-  const [why, setWhy] = useState(null);
-  return (
-    <li className={`ta-iss ${x.type}`}>
-      <p className="ta-iss-h"><em>{ISSUE_LABEL[x.type]}</em><b>{x.title}</b></p>
-      <ul className="ta-ev">{x.evidence.map((e, i) => (
-        <li key={i}><span>{e.mine ? "Phần này" : e.part}{e.who ? ` · ${e.who}` : ""}</span>{e.shown ? <b>{e.shown}</b> : <q>{e.snippet.slice(0, 110)}{e.snippet.length > 110 ? "…" : ""}</q>}</li>
-      ))}</ul>
-      {x.basis && <small>{x.basis}</small>}
-      {x.sent ? <small className="ta-sent">Đã gửi yêu cầu – cảnh báo tự đóng khi kiểm tra lại không còn lệch.</small> : why === null ? (
-        <div className="ta-iss-a">
-          {x.evidence.some(e => e.mine) && <button className="ta-link" onClick={() => onIssue(x, "locate")}>Xem vị trí</button>}
-          {x.otherTaskId && ["conflict", "duplicate"].includes(x.type) && <button className="ta-link" onClick={() => onIssue(x, "send")}>Gửi yêu cầu sửa</button>}
-          <button className="ta-link mute" onClick={() => setWhy("")}>Không phải lỗi</button>
-        </div>
-      ) : (
-        <form className="ta-iss-a" onSubmit={e => { e.preventDefault(); onIssue(x, "dismiss", why); setWhy(null); }}>
-          <input value={why} onChange={e => setWhy(e.target.value)} placeholder="Vì sao? (không bắt buộc)" aria-label="Lý do không phải lỗi" autoFocus />
-          <button className="btn btn-soft btn-small">Lưu</button><button type="button" className="ta-link mute" onClick={() => setWhy(null)}>Huỷ</button>
-        </form>
-      )}
-    </li>
-  );
-}
-
-export default function TaskAssist({ tier, project, task, draft, text, outline, official, criteria, ready, cross, issues = { open: [], dismissed: [], fixed: [] }, onIssue = () => {}, facts, docs, comments, tip, canEdit, editorRef, selText, onUseOutline, onSaveSource, crossFallback, useLabel = "Dùng làm dàn ý của tôi", canSetOutline = false }) {
+export default function TaskAssist({ tier, project, task, draft, text, outline, official, criteria, ready, cross, facts, docs, comments, tip, canEdit, editorRef, selText, onUseOutline, onSaveSource, crossFallback, useLabel = "Dùng làm dàn ý của tôi", canSetOutline = false }) {
   const { backend, user, notify } = useApp();
   const pro = tier === "pro";
   const sources = draft?.sources || [];
-  // F10 – dữ liệu & tài liệu của phần này
-  const { actions } = useApp();
-  const isLead = project.leaderId === user.id;
-  const uses = draft?.factUses || {};
-  const codes = factCodes(facts);
-  const { linked: dataLinked, others: dataOthers } = factsForTask(facts, task.id, uses);
-  const { mine: matsMine, others: matsOther } = materialsForTask(project.materials || [], task.id);
-  const canMat = canEdit || isLead;
-  const insertFact = async f => {
-    if (!editorRef.current?.insertHtml(esc(String(f.value)))) return;
-    await backend.saveDraft(project.id, task.id, { factUses: recordUse(uses, f), updatedBy: user.id }).catch(() => {});
-    notify(`Đã chèn ${codes[f.id]} · ${f.name} (phiên bản ${factVersion(f)}).`, "success");
-  };
-  const linkFact = id => { const f = facts.find(x => x.id === id); if (f) backend.updateFact(project.id, id, { taskIds: [...new Set([...(f.taskIds || []), task.id])] }).then(() => notify(`Đã gắn ${codes[id]} vào phần này.`, "success")).catch(e => notify(e.message, "error")); };
-  const toggleMat = id => actions.updateProject(project, { materials: toggleMaterial(project.materials || [], id, task.id) }, "", "Đã cập nhật tài liệu của phần này");
-  const factRow = f => {
-    const st = factUseState(f, uses);
-    return (
-      <li key={f.id} className={st.state === "outdated" ? "old" : ""}>
-        <span><em className="ta-code">{codes[f.id]}</em> <b>{f.name}</b>: {f.value}
-          <small>{f.source ? `${f.source} · ` : ""}phiên bản {factVersion(f)}{st.state === "current" ? " · đang dùng" : ""}</small>
-          {st.state === "outdated" && <small className="ta-old">Nhóm đã đổi từ {st.old} – bài bạn còn dùng phiên bản {st.used}</small>}</span>
-        {canEdit && <button className="ta-link" onClick={() => insertFact(f)}>{st.state === "outdated" ? "Chèn số mới" : "Chèn"}</button>}
-      </li>
-    );
-  };
   const ai = useTaskAi({ project, task, draftText: text, sources, criteria, fallbackFor: m => (m === "crosscheck" ? crossFallback() : null) });
-  const [open, setOpen] = useState({ tip: true, outline: true, src: true, check: true, cross: true, fb: true, data: tier === "pro" && (facts || []).some(f => (f.taskIds || []).includes(task.id)) });
+  const [open, setOpen] = useState({ tip: true, outline: true, src: true, check: true, cross: true, fb: true, data: false });
   const tog = k => setOpen(o => ({ ...o, [k]: !o[k] }));
-  const hasData = dataLinked.length > 0;
-  const [dataSeen, setDataSeen] = useState(false);
-  useEffect(() => { if (hasData && !dataSeen) { setDataSeen(true); setOpen(o => ({ ...o, data: true })); } }, [hasData, dataSeen]);
   const [shown, setShown] = useState(""); // chat | write | sources (khung trả lời dưới cùng)
   const [ask, setAsk] = useState("");
   const [attach, setAttach] = useState(false);
@@ -249,11 +192,10 @@ export default function TaskAssist({ tier, project, task, draft, text, outline, 
       </>}
 
       {pro && <>
-        <Box icon="shield" title="Đối chiếu với bài chung" badge={issues.open.length ? <em className="ta-n">{issues.open.length}</em> : null} open={open.cross} onToggle={() => tog("cross")}>
-          {issues.open.length > 0 && <ul className="ta-issues">{issues.open.map(x => <IssueItem key={x.key} x={x} onIssue={onIssue} />)}</ul>}
-          {cross.filter(x => x.tone !== "ok").length > 0 && <ul className="ta-cross">{cross.filter(x => x.tone !== "ok").map((x, i) => <li key={i} className={x.tone}><i aria-hidden="true">{x.tone === "warn" ? "!" : "i"}</i><span><b>{x.title}</b><small>{x.detail}</small></span></li>)}</ul>}
-          {!issues.open.length && !cross.some(x => x.tone !== "ok") && <p className="ta-ok">✓ Chưa thấy lệch số liệu, trùng nội dung hay thiếu liên kết với các phần khác.</p>}
-          {(issues.fixed.length > 0 || issues.dismissed.length > 0) && <small className="ta-src">{issues.fixed.length > 0 && `${issues.fixed.length} cảnh báo đã hết sau khi sửa`}{issues.fixed.length > 0 && issues.dismissed.length > 0 && " · "}{issues.dismissed.length > 0 && `${issues.dismissed.length} đánh dấu không phải lỗi`}</small>}
+        <Box icon="shield" title="Đối chiếu với bài chung" open={open.cross} onToggle={() => tog("cross")}>
+          {cross.length ? <ul className="ta-cross">{cross.map((x, i) => <li key={i} className={x.tone}><i aria-hidden="true">{x.tone === "ok" ? "✓" : x.tone === "warn" ? "!" : "i"}</i><span><b>{x.title}</b><small>{x.detail}</small></span></li>)}</ul>
+            : <p className="ta-mute">{facts.length ? "Chưa thấy điểm nào cần đối chiếu với số liệu chung." : "Nhóm chưa có số liệu / thuật ngữ thống nhất để đối chiếu."}{project.leaderId === user.id && !facts.length ? " " : ""}{project.leaderId === user.id && !facts.length && <button className="ta-link" onClick={() => navigate(`/projects/${project.id}?tab=facts`)}>Thêm vào Sổ số liệu chung →</button>}</p>}
+          <small className="ta-src">So bằng quy tắc với Sổ số liệu chung và năm số liệu ở các phần khác – không phải AI, không kết luận số nào sai.</small>
           <div className="ta-row"><button className="btn btn-soft btn-small" disabled={!!ai.busy || !text.trim()} onClick={() => run("crosscheck")}>{ai.busy === "crosscheck" ? "Đang đối chiếu…" : "Nhờ ONTA AI đối chiếu các phần"}</button></div>
           {nCross && ai.busy !== "crosscheck" && (
             <div className="ta-res">
@@ -282,22 +224,11 @@ export default function TaskAssist({ tier, project, task, draft, text, outline, 
             <button className="btn btn-outline btn-small" disabled={sending || !fb.trim()}>{sending ? "Đang gửi…" : "Gửi góp ý"}</button>
           </form>
         </Box>
-        <Box icon="folder" title="Dữ liệu & tài liệu của phần này" badge={dataLinked.some(f => factUseState(f, uses).state === "outdated") ? <em className="ta-n">!</em> : null} open={open.data} onToggle={() => tog("data")}>
-          {/* F10: chỉ hiện số liệu / tài liệu của phần này; phần còn lại của nhóm thu gọn */}
-          {dataLinked.length > 0 ? <ul className="ta-facts">{dataLinked.map(f => factRow(f))}</ul>
-            : <p className="ta-mute">{facts.length ? "Phần này chưa được gắn số liệu chung." : "Nhóm chưa có số liệu chung."}</p>}
-          {isLead && facts.some(f => !(f.taskIds || []).includes(task.id)) && (
-            <select className="ta-pick" value="" onChange={e => e.target.value && linkFact(e.target.value)} aria-label="Gắn số liệu vào phần này">
-              <option value="">+ Gắn số liệu vào phần này</option>{facts.filter(f => !(f.taskIds || []).includes(task.id)).map(f => <option key={f.id} value={f.id}>{codes[f.id]} · {f.name}</option>)}
-            </select>
-          )}
-          {matsMine.length > 0 && <ul className="ta-srcs">{matsMine.map(m => <li key={m.id}><Ic d={ICON.link} s={16} /><span><b>{m.name}</b></span><a href={m.url} target="_blank" rel="noreferrer" aria-label={`Mở ${m.name}`}><Ic d={ICON.ext} s={15} /></a>{canMat && <button className="ta-link mute" onClick={() => toggleMat(m.id)} aria-label={`Bỏ gắn ${m.name}`}>Bỏ</button>}</li>)}</ul>}
-          {canMat && matsOther.length > 0 && (
-            <select className="ta-pick" value="" onChange={e => e.target.value && toggleMat(e.target.value)} aria-label="Gắn tài liệu vào phần này">
-              <option value="">+ Gắn tài liệu nhóm vào phần này</option>{matsOther.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
-            </select>
-          )}
-          {dataOthers.length > 0 && <details className="ta-more"><summary>Số liệu khác của nhóm ({dataOthers.length})</summary><ul className="ta-facts">{dataOthers.map(f => factRow(f))}</ul></details>}
+        <Box icon="folder" title="Dữ liệu & tài liệu dùng chung" open={open.data} onToggle={() => tog("data")}>
+          {facts.length > 0 && <><small className="ta-cap">Số liệu & thuật ngữ đã thống nhất</small>
+            <ul className="ta-facts">{facts.map(f => <li key={f.id}><span><b>{f.name}</b>: {f.value}{f.source && <small> · {f.source}</small>}</span>{canEdit && <button className="ta-link" onClick={() => { const ok = editorRef.current?.insertHtml(esc(String(f.value))); if (ok) notify(`Đã chèn “${f.value}”`, "success"); }}>Chèn</button>}</li>)}</ul></>}
+          {(project.materials || []).length > 0 && <><small className="ta-cap">Tài liệu nhóm</small>
+            <ul className="ta-srcs">{project.materials.slice(0, 6).map(m => <li key={m.id}><Ic d={ICON.link} s={16} /><span><b>{m.name}</b></span><a href={m.url} target="_blank" rel="noreferrer" aria-label={`Mở ${m.name}`}><Ic d={ICON.ext} s={15} /></a></li>)}</ul></>}
           <small className="ta-cap">Thư viện nhóm</small>
           <label className="ta-find"><input value={q} onChange={e => setQ(e.target.value)} placeholder="Tìm trong Thư viện nhóm…" aria-label="Tìm trong Thư viện nhóm" /></label>
           {hits.length ? <ul className="ta-srcs">{hits.map(h => { const d = docs.find(x => x.id === h.docId); const item = { title: h.title, origin: h.source || "", url: d?.url || "", libraryDocId: h.docId, excerpt: h.text?.slice(0, 300) || "" }; return (

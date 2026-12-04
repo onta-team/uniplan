@@ -15,9 +15,9 @@ export const AI_USER_LIMIT = 10;
 export const AI_PLUS_LIMIT = 5;
 // Đồng ý gửi nội dung tới AI miễn phí (Gemini): đổi phiên bản khi điều khoản thay đổi để hỏi lại
 export const AI_CONSENT_V = "2026-12-01";
-export const PRO_ONLY_MODES = ["sources", "crosscheck", "plan"]; // tìm web, đối chiếu các phần: chỉ nhóm Pro
+export const PRO_ONLY_MODES = ["sources", "crosscheck"]; // tìm web, đối chiếu các phần: chỉ nhóm Pro
 // Chế độ thêm (không hiện thành nút riêng): crosscheck = đối chiếu phần đang làm với các phần khác và số liệu chung (Pro)
-export const EXTRA_MODES = ["chat", "crosscheck", "plan"]; // plan = F08 lập kế hoạch từ đề bài (cấp nhóm, nhóm trưởng Pro)
+export const EXTRA_MODES = ["chat", "crosscheck"];
 export const MAX_DRAFT = 14000; // ký tự nội dung phần bài gửi AI
 
 const clip = (s, n) => String(s ?? "").replace(/\s+\n/g, "\n").trim().slice(0, n);
@@ -52,15 +52,7 @@ export const SCHEMAS = {
   write: obj({ text: STR, note: STR }),
   check: obj({ completeness: { type: "integer" }, summary: STR, issues: { type: "array", items: obj({ kind: { type: "string", enum: ["missing", "weak", "offtopic", "source", "format"] }, title: STR, detail: STR, fix: STR }) }, strengths: { type: "array", items: STR } }),
   chat: obj({ answer: STR }),
-  crosscheck: obj({ summary: STR, items: { type: "array", items: obj({ status: { type: "string", enum: ["ok", "warn", "unknown"] }, kind: { type: "string", enum: ["conflict", "duplicate", "link", "scope", "stale", "other"] }, title: STR, detail: STR, where: STR, quote: STR }) } }),
-  plan: obj({
-    goal: STR,
-    requirements: { type: "array", items: obj({ id: STR, type: { type: "string", enum: ["goal", "content", "method", "format", "evidence"] }, text: STR }) },
-    unclear: { type: "array", items: STR },
-    rubric: { type: "array", items: obj({ name: STR, weight: { type: "number" } }) },
-    chapters: { type: "array", items: obj({ key: STR, title: STR, content: STR, inputs: STR, outputs: STR, expectedOutputs: { type: "array", items: STR }, requirementIds: { type: "array", items: STR }, dependsOn: { type: "array", items: STR }, startDay: { type: "integer" }, draftDay: { type: "integer" }, deadlineDay: { type: "integer" }, priority: { type: "string", enum: ["high", "medium", "low"] } }) },
-    note: STR
-  })
+  crosscheck: obj({ summary: STR, items: { type: "array", items: obj({ status: { type: "string", enum: ["ok", "warn", "unknown"] }, title: STR, detail: STR, where: STR }) } })
 };
 
 const BASE = "Bạn là ONTA AI, trợ lý giúp một nhóm sinh viên Việt Nam hoàn thiện bài làm nhóm. Trả lời bằng tiếng Việt, rõ ràng, ngắn gọn, dùng đúng thuật ngữ của môn học. "
@@ -72,16 +64,10 @@ export const SYSTEM = {
   sources: BASE + " Nhiệm vụ: dùng công cụ tìm kiếm web để tìm 3–6 nguồn đáng tin cậy (cơ quan nhà nước, tổ chức quốc tế, báo cáo ngành, tạp chí, báo lớn) phù hợp với PHẦN ĐANG LÀM. Chỉ đưa nguồn có trong kết quả tìm kiếm, giữ nguyên đường link. why: 1–2 câu nói nguồn dùng cho ý nào. note: lưu ý ngắn về cách trích dẫn.",
   write: BASE + " Nhiệm vụ: hỗ trợ viết cho PHẦN ĐANG LÀM theo yêu cầu của người dùng (viết nháp đoạn, viết tiếp, diễn đạt lại, rút gọn). Văn phong học thuật, đoạn văn hoàn chỉnh, không dùng markdown. Dùng trích dẫn [1], [2]… chỉ khi khớp nguồn nhóm đã lưu; số liệu chưa có nguồn ghi [cần nguồn]. note: 1–2 câu nói người viết cần kiểm tra / bổ sung gì.",
   check: BASE + " Nhiệm vụ: đọc NỘI DUNG ĐÃ VIẾT của phần và đánh giá so với đề tài, đầu ra mong đợi và yêu cầu đề bài. completeness: mức hoàn thiện ước tính 0–100 (phần chưa viết = 0). issues: 2–6 vấn đề quan trọng nhất (missing = thiếu ý, weak = lập luận yếu, offtopic = lệch đề, source = thiếu nguồn / số liệu, format = trình bày), mỗi vấn đề có cách sửa cụ thể. strengths: 0–3 điểm tốt. summary: 1–2 câu tổng quát.",
-  crosscheck: BASE + " Nhiệm vụ (F09): đối chiếu NỘI DUNG ĐÃ VIẾT của phần đang làm với BỘ KHUNG / SỐ LIỆU NHÓM ĐÃ THỐNG NHẤT và NỘI DUNG CÁC PHẦN KHÁC. Tìm tối đa 6 điểm, mỗi điểm một kind: conflict = hai con số cho CÙNG một chỉ tiêu, cùng đối tượng, cùng kỳ, cùng đơn vị nhưng khác nhau (giá hiện tại khác giá dự kiến, ngân sách marketing khác tổng ngân sách thì KHÔNG phải mâu thuẫn); duplicate = hai phần thực sự viết cùng một nội dung / cùng nhiệm vụ (dùng chung định nghĩa hay chung từ khoá thì KHÔNG tính); link = phần này cần kết quả của phần khác nhưng lập luận không dựa trên kết quả đó (VD khảo sát nói khách ưu tiên độ bền mà chiến lược chỉ nói giảm giá); scope = lệch phạm vi đã thống nhất mà không giải thích; stale = dùng số liệu cũ khi nhóm đã cập nhật. Phải có nhiều trường hợp không phải lỗi: chỉ báo khi có bằng chứng. quote: chép NGUYÊN VĂN (≤ 20 từ) câu làm bằng chứng từ phần đang làm hoặc phần khác – không có câu thật thì để trống và status = unknown. where: tên phần liên quan. status: ok = đã thống nhất, warn = cần xem lại, unknown = chưa đủ dữ liệu (VD phần kia chưa viết). Không kết luận ai sai. summary: 1–2 câu.",
+  crosscheck: BASE + " Nhiệm vụ: đối chiếu NỘI DUNG ĐÃ VIẾT của phần đang làm với SỐ LIỆU / THUẬT NGỮ NHÓM ĐÃ THỐNG NHẤT và NỘI DUNG CÁC PHẦN KHÁC. Tìm 2–6 điểm cần đối chiếu: số liệu khác nhau cho cùng một chỉ tiêu, năm số liệu khác nhau, thuật ngữ / tên gọi không thống nhất, ý mâu thuẫn, phần này lặp lại phần khác. Không kết luận số nào sai: nêu rõ hai giá trị, năm, nguồn (nếu có) để người viết tự kiểm tra. status: ok = đã thống nhất (có bằng chứng trong bài), warn = cần xác minh, unknown = chưa đủ dữ liệu để so. where: phần / đoạn liên quan. summary: 1–2 câu.",
   chat: BASE + " Nhiệm vụ: trả lời câu hỏi của sinh viên về PHẦN ĐANG LÀM trong 2–8 câu, có thể kèm gạch đầu dòng bằng ký tự “- ”. Nếu câu hỏi không liên quan tới bài, trả lời ngắn và gợi ý quay lại phần bài."
 };
-SYSTEM.plan = BASE + " Nhiệm vụ (F08): lập kế hoạch bài nhóm từ ĐỀ BÀI và RUBRIC theo 5 công đoạn. "
-  + "(1) Trích xuất yêu cầu: phân loại goal (mục tiêu), content (nội dung bắt buộc – mỗi nội dung một dòng), method (phương pháp), format (quy cách), evidence (căn cứ / nguồn). Mã R01, R02… CHỈ ghi điều đề bài có; điều đề bài không nói (số người khảo sát, chuẩn trích dẫn, số đối thủ…) đưa vào unclear, tuyệt đối không tự bổ sung. "
-  + "(2) Rubric: chép đúng tên và trọng số %; dùng để xếp priority (trọng số cao → high), nhưng trọng số điểm KHÔNG đồng nghĩa khối lượng việc – vẫn xét thời gian, độ khó, dữ liệu cần chuẩn bị. "
-  + "(3) Dàn ý tổng: mỗi chapter là một việc làm được độc lập (key C1, C2…), có content (làm gì), inputs (đầu vào cần – dữ liệu hoặc kết quả chương nào), outputs (đầu ra chuyển tiếp cho chương sau). Chương dùng kết quả của chương khác phải ghi key đó trong dependsOn (VD kết quả khảo sát khách hàng là đầu vào của chiến lược marketing). "
-  + "(4) Lịch: ngày 1 = hôm nay, ngày cuối = SỐ NGÀY TỚI HẠN. startDay ≤ draftDay < deadlineDay ≤ số ngày; việc tiếp nối bắt đầu sau mốc nháp và kết thúc sau hạn của việc nó cần; không phụ thuộc vòng tròn; không tạo hai việc trùng nhau; có một việc cuối tổng hợp, ghép bài và duyệt. "
-  + "(5) Mọi yêu cầu content và method phải nằm trong requirementIds của ít nhất một chapter; format và evidence gắn vào việc tổng hợp. Tối đa 9 chapter, tên việc ngắn gọn. note: 1–2 câu lưu ý cho nhóm trưởng (VD thông tin cần hỏi giảng viên).";
-export const EFFORT = { outline: "low", sources: "low", write: "medium", check: "medium", chat: "low", crosscheck: "medium", plan: "medium" };
+export const EFFORT = { outline: "low", sources: "low", write: "medium", check: "medium", chat: "low", crosscheck: "medium" };
 
 /** Tìm JSON trong văn bản (khi không dùng được định dạng cấu trúc). */
 export function parseJson(text) {
@@ -110,19 +96,7 @@ export function normalize(mode, o, found = []) {
     return { completeness: Math.max(0, Math.min(100, Math.round(Number(o.completeness) || 0))), summary: clip(o.summary, 500), issues: arr(o.issues, 8).map(x => ({ kind: KIND.includes(x.kind) ? x.kind : "weak", title: clip(x.title, 160), detail: clip(x.detail, 500), fix: clip(x.fix, 500) })).filter(x => x.title), strengths: arr(o.strengths, 4).map(s => clip(s, 300)).filter(Boolean) };
   }
   if (mode === "chat") return { answer: clip(o.answer, 3000) };
-  if (mode === "plan") {
-    const TYPES = ["goal", "content", "method", "format", "evidence"];
-    const ids = a => arr(a, 12).map(x => clip(x, 12)).filter(Boolean);
-    return {
-      goal: clip(o.goal, 300),
-      requirements: arr(o.requirements, 30).map((r, i) => ({ id: clip(r.id, 8) || `R${String(i + 1).padStart(2, "0")}`, type: TYPES.includes(r.type) ? r.type : "content", text: clip(r.text, 300) })).filter(r => r.text),
-      unclear: arr(o.unclear, 10).map(x => clip(x, 200)).filter(Boolean),
-      rubric: arr(o.rubric, 12).map(r => ({ name: clip(r.name, 120), weight: Math.max(0, Math.min(100, Number(r.weight) || 0)) })).filter(r => r.name),
-      chapters: arr(o.chapters, 9).map((c, i) => ({ key: clip(c.key, 8) || `C${i + 1}`, title: clip(c.title, 120), content: clip(c.content, 400), inputs: clip(c.inputs, 300), outputs: clip(c.outputs, 300), expectedOutputs: arr(c.expectedOutputs, 5).map(x => clip(x, 200)).filter(Boolean), requirementIds: ids(c.requirementIds), dependsOn: ids(c.dependsOn), startDay: Math.round(Number(c.startDay) || 1), draftDay: Math.round(Number(c.draftDay) || 0), deadlineDay: Math.round(Number(c.deadlineDay) || 0), priority: ["high", "medium", "low"].includes(c.priority) ? c.priority : "medium" })).filter(c => c.title),
-      note: clip(o.note, 400)
-    };
-  }
-  if (mode === "crosscheck") return { summary: clip(o.summary, 500), items: arr(o.items, 8).map(x => ({ status: ["ok", "warn", "unknown"].includes(x.status) ? x.status : "unknown", title: clip(x.title, 160), detail: clip(x.detail, 500), kind: ["conflict", "duplicate", "link", "scope", "stale"].includes(x.kind) ? x.kind : "other", quote: clip(x.quote, 240), where: clip(x.where, 160) })).filter(x => x.title) };
+  if (mode === "crosscheck") return { summary: clip(o.summary, 500), items: arr(o.items, 8).map(x => ({ status: ["ok", "warn", "unknown"].includes(x.status) ? x.status : "unknown", title: clip(x.title, 160), detail: clip(x.detail, 500), where: clip(x.where, 160) })).filter(x => x.title) };
   return null;
 }
 

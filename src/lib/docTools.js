@@ -1,4 +1,3 @@
-import { draftImpact } from "./sharedF10.js";
 // Hàm thuần cho Thư viện học tập, Sửa tài liệu (Plus) và Kiểm soát thay đổi (Pro) – chạy bằng thuật toán, không AI, có test.
 
 export const MAX_DOC_CHARS = 200000; // Firestore giới hạn 1 MiB/document
@@ -195,14 +194,12 @@ const hasValue = (hay, value) => {
  * Giá trị cũ của một số liệu còn nằm ở đâu: việc được gắn với số liệu, nội dung việc, ghi chú bài nộp, tài liệu trong Thư viện.
  * Tìm đúng chuỗi giá trị cũ – không phát hiện được khi bài ở file ngoài ONTA nên việc được gắn tay vẫn luôn tính.
  */
-export function findImpacted({ fact, oldValue, tasks, docs = [], drafts = {} }) {
+export function findImpacted({ fact, oldValue, tasks, docs = [] }) {
   const linked = new Set(fact.taskIds || []);
   const open = tasks.filter(t => !t.deferred);
-  const fromDrafts = Object.fromEntries(draftImpact(fact, oldValue, drafts).map(x => [x.taskId, x.why])); // F10: bài đang viết trong Bàn làm bài
   const inTasks = open.map(t => {
     const where = [];
     if (linked.has(t.id)) where.push("đã gắn với số liệu này");
-    (fromDrafts[t.id] || []).forEach(w => where.push(w));
     if (hasValue(`${t.title}\n${t.description || ""}\n${t.expectedOutput || ""}`, oldValue)) where.push("nội dung việc còn số cũ");
     if ((t.handoffs || []).some(h => hasValue(h.note, oldValue))) where.push("ghi chú bài nộp còn số cũ");
     return where.length ? { task: t, where } : null;

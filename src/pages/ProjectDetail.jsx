@@ -19,7 +19,6 @@ import TaskSheet from "../components/TaskSheet.jsx";
 import { TierBadge, useGroupPlan } from "../spaces/shared.jsx";
 import { StudyEngine, RequirementChecker, LockedFeature } from "../components/PaidTools.jsx";
 import { ProjectStudio } from "../components/ProjectStudio.jsx";
-import { PlanRoom, FrameStatus } from "../components/PlanFrame.jsx";
 import { EmailNudgePanel } from "../components/EmailNudge.jsx";
 import { LibraryRoom, ChangeControl } from "../components/LibraryTools.jsx";
 import { dissolveImpact, DISSOLVE_DAYS } from "../lib/dissolve.js";
@@ -448,7 +447,7 @@ function DissolveGroup({ project }) {
 
 // Hai tab gộp để thanh tab không quá dài: [id mục con, nhãn, gói]
 const SUBTABS = {
-  studio: [["plan", "Kế hoạch & bộ khung", "Pro"], ["studio", "Sẵn sàng nộp", "Pro"], ["requirements", "Yêu cầu đề bài", "Pro"], ["feedback", "Góp ý giảng viên", "Pro"]],
+  studio: [["studio", "Sẵn sàng nộp", "Pro"], ["requirements", "Yêu cầu đề bài", "Pro"], ["feedback", "Góp ý giảng viên", "Pro"]],
   tools: [["study", "Ôn tập", "Plus"], ["library", "Thư viện", "Plus"], ["facts", "Số liệu", "Pro"]]
 };
 
@@ -531,7 +530,6 @@ export default function ProjectDetail({ id }) {
         {view === "study" && (canUse("study_engine", plan) ? <StudyEngine project={project} role={role} /> : <LockedFeature featureId="study_engine" role={role} />)}
         {view === "library" && (canUse("library", plan) ? <LibraryRoom project={project} role={role} /> : <LockedFeature featureId="library" role={role} />)}
         {view === "facts" && (canUse("change_control", plan) ? <ChangeControl project={project} tasks={tasks} role={role} /> : <LockedFeature featureId="change_control" role={role} />)}
-        {view === "plan" && (canUse("ai_planning", plan) ? (role === "leader" ? <PlanRoom project={project} tasks={tasks} /> : project.frame ? <FrameStatus project={project} tasks={tasks} /> : <Card><Empty>Nhóm trưởng chưa lập kế hoạch từ đề bài. Khi có bộ khung chung, bạn xác nhận ở trang làm phần việc của mình.</Empty></Card>) : <LockedFeature featureId="ai_planning" role={role} />)}
         {view === "studio" && (canUse("project_studio", plan) ? <ProjectStudio project={project} tasks={tasks} role={role} /> : <LockedFeature featureId="project_studio" role={role} />)}
         {view === "feedback" && (canUse("group_delivery", plan) ? <FeedbackFix project={project} tasks={tasks} role={role} /> : <LockedFeature featureId="group_delivery" role={role} />)}
         {view === "requirements" && (canUse("requirement_checker", plan) ? <RequirementChecker project={project} tasks={tasks} role={role} /> : <LockedFeature featureId="requirement_checker" role={role} />)}

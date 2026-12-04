@@ -464,10 +464,10 @@ export function AppProvider({ children }) {
         await run(() => backend.deleteTask(project.id, task.id), "Đã xoá công việc");
         log(project.id, `đã xoá "${task.title}"`);
       },
-      submitHandoff: async (project, task, { url, note, draft = false, desk = false, file = null, snapshot = null, items = null }) => {
+      submitHandoff: async (project, task, { url, note, draft = false, desk = false, file = null, snapshot = null }) => {
         const nowS = nowIso();
         // snapshot: bản chụp nội dung phần bài trong tài liệu chung lúc gửi duyệt – người khác sửa tiếp cũng không đổi bản này
-        const handoffs = [...(task.handoffs || []), { id: uid("h"), url: url || "", note: note || "", by: user.id, at: nowIso(), ...(draft || desk ? { draft: true } : {}), ...(file ? { file } : {}), ...(snapshot ? { snapshot } : {}), ...(items ? { items } : {}) }];
+        const handoffs = [...(task.handoffs || []), { id: uid("h"), url: url || "", note: note || "", by: user.id, at: nowIso(), ...(draft || desk ? { draft: true } : {}), ...(file ? { file } : {}), ...(snapshot ? { snapshot } : {}) }];
         // Nộp bài: vấn đề Rescue đang mở coi như đã xử lý (việc vẫn chờ duyệt, không tự hoàn thành)
         // Rescue 3.0: nộp bài khi hồ sơ đang mở → "Chờ duyệt minh chứng", KHÔNG đóng hồ sơ
         const fixRescue = !draft && task.rescue?.state && task.rescue.state !== "resolved"
