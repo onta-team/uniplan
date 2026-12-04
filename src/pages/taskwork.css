@@ -382,11 +382,11 @@
 .tw-ol .tw-io b{font-size:12.5px;font-weight:700;color:#475569}
 .tw-mark{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:-2px 8px 6px 44px;font-size:12.5px}
 .tw-mark a{color:var(--acc)}
-.tw-st{font:inherit;font-size:12px;padding:2px 6px;border:1px solid var(--tw-line);border-radius:99px;background:#fff;color:#475569}
-select.tw-st{cursor:pointer}
-.tw-st.doing{border-color:var(--acc);color:var(--acc)}
-.tw-st.waiting{border-color:#f59e0b;color:#b45309;background:#fffbeb}
-.tw-st.done{border-color:#86efac;color:#15803d;background:#f0fdf4}
+.tw-ist{font:inherit;font-size:12px;padding:2px 6px;border:1px solid var(--tw-line);border-radius:99px;background:#fff;color:#475569}
+select.tw-ist{cursor:pointer}
+.tw-ist.doing{border-color:var(--acc);color:var(--acc)}
+.tw-ist.waiting{border-color:#f59e0b;color:#b45309;background:#fffbeb}
+.tw-ist.done{border-color:#86efac;color:#15803d;background:#f0fdf4}
 .tw-wnote{color:#b45309}
 .tw-waitf{display:grid;gap:6px;margin:0 8px 8px 44px}
 .tw-waitf input{padding:7px 10px;border:1px solid var(--tw-line);border-radius:8px;font:inherit;font-size:13px}
@@ -406,4 +406,21 @@ select.tw-st{cursor:pointer}
 .tw-hitems{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:2px;font-size:13px}
 .tw-hitems li.done{color:#15803d}
 .tw-hitems li small{color:var(--tw-mute)}
-.tw-mark select.tw-st{width:auto;max-width:100%}
+.tw-mark select.tw-ist{width:auto;max-width:100%}
+
+/* F09 – cảnh báo đối chiếu */
+.ta-issues{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:8px}
+.ta-iss{padding:10px 12px;border-radius:10px;background:#fff7ed;border:1px solid #fed7aa;display:grid;gap:5px;font-size:13px}
+.ta-iss.duplicate,.ta-iss.link,.ta-iss.scope{background:#fffbeb;border-color:#fde68a}
+.ta-iss-h{margin:0;display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
+.ta-iss-h em{font-style:normal;font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px;background:#fff;color:#c2410c}
+.ta-ev{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+.ta-ev li{display:flex;justify-content:space-between;gap:8px;padding:5px 8px;border-radius:7px;background:#fff}
+.ta-ev li span{color:#64748b;font-size:12px}
+.ta-ev q{font-size:12px;color:#334155;text-align:right}
+.ta-iss small{color:#64748b;font-size:12px}
+.ta-iss .ta-sent{color:#15803d}
+.ta-iss-a{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.ta-iss-a input{flex:1;min-width:120px;font:inherit;font-size:12.5px;padding:5px 8px;border:1px solid #d6dbe4;border-radius:7px}
+.ta-link.mute{color:#64748b}
+.ta-ok{margin:0 0 6px;color:#15803d;font-size:13px}

@@ -217,6 +217,11 @@ export default async function handler(req, res) {
     if (r.refused) return res.status(200).json({ ok: false, error: "ONTA AI không trả lời yêu cầu này. Hãy hỏi về nội dung phần bài." });
     if (!r.data) return res.status(502).json({ error: "ONTA AI trả kết quả không đọc được – thử lại." });
 
+    if (mode === "crosscheck" && Array.isArray(r.data.items)) {
+      // F09: bằng chứng AI trích phải có thật trong bài đang kiểm tra – không có thì hạ xuống “chưa đủ dữ liệu”, không cho dựng trích dẫn giả
+      const pool = [dSnap.exists ? dSnap.data().text || "" : "", ...others.map(o => o.text || "")].join("\n").replace(/\s+/g, " ").toLowerCase();
+      r.data.items = r.data.items.map(x => (x.quote && !pool.includes(x.quote.replace(/\s+/g, " ").toLowerCase().replace(/^["“]|["”]$/g, "")) ? { ...x, status: "unknown", detail: `${x.detail} (Không tìm thấy câu trích dẫn trong bài – cần tự kiểm tra.)`, quote: "" } : x));
+    }
     if (planMode) {
       // Kế hoạch AI chỉ là đề xuất: kiểm tra bằng logic lập trình (hạn, mốc nháp, vòng tròn, trùng việc, yêu cầu chưa có người làm)
       const rub = parseRubric(String(body.rubric || ""));

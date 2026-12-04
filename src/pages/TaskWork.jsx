@@ -27,6 +27,7 @@ import { answered } from "../lib/workDesk.js";
 import { isFixTask } from "../lib/delivery.js";
 import { FrameGate } from "../components/PlanFrame.jsx";
 import { myFrame } from "../lib/planF08.js";
+import { crossIssues, reviewState } from "../lib/crossF09.js";
 import { STEPS, stepOf, outlineStatus, itemNo, headingHtml, startTip, crossCheck, readyList, mergeItems, ITEM_STATES, toolOf, contentAccess, understandGaps, handoffItems } from "../lib/taskWork.js";
 import "./taskwork.css";
 
@@ -149,15 +150,29 @@ function TaskWorkBody({ project, task, tasks }) {
   const personalReqs = draft?.questions || [];
   const allReqs = [...criteria, ...personalReqs];
   const sources = draft?.sources || [];
-  const others = useMemo(() => (pro ? sections.filter(t => t.id !== task.id && drafts[t.id]?.text).map(t => ({ title: t.title, text: drafts[t.id].text })) : []), [pro, sections, drafts, task.id]);
+  const others = useMemo(() => (pro ? sections.filter(t => t.id !== task.id && drafts[t.id]?.text).map(t => ({ taskId: t.id, title: t.title, text: drafts[t.id].text, who: t.assigneeId && t.assigneeId !== "all" ? memberName(project, t.assigneeId) : "", updatedAt: drafts[t.id].updatedAt || "" })) : []), [pro, sections, drafts, task.id, project]);
   const cross = useMemo(() => (pro ? crossCheck({ text, taskId: task.id, facts, others }) : []), [pro, text, task.id, facts, others]);
+  // F09: lệch số liệu, trùng nội dung, thiếu liên kết, lệch phạm vi, số liệu cũ – kèm quyết định đã lưu (gửi yêu cầu sửa / không phải lỗi)
+  const issues = useMemo(() => (pro ? crossIssues({ me: { taskId: task.id, title: task.title, text }, others, facts, frame: project.frame }) : []), [pro, task.id, task.title, text, others, facts, project.frame]);
+  const crossReview = draft?.crossReview || {};
+  const issueState = useMemo(() => reviewState(issues, crossReview), [issues, crossReview]); // eslint-disable-line react-hooks/exhaustive-deps
+  const onIssue = async (issue, action, note = "") => {
+    if (action === "locate") { const ev = issue.evidence.find(e => e.mine); if (!ev || !editorRef.current?.findText(ev.shown || ev.snippet.slice(0, 40))) notify("Không tìm thấy đoạn này trong bài – có thể đã được sửa.", "info"); return; }
+    if (action === "send") {
+      const other = tasks.find(t => t.id === issue.otherTaskId);
+      if (other) await actions.addTaskComment(project, other, `[Đối chiếu với “${task.title}”] ${issue.title}. ${issue.evidence.map(e => `${e.part}: ${e.shown || `“${e.snippet.slice(0, 80)}…”`}`).join(" · ")}. Nhờ kiểm tra và thống nhất.`).catch(() => {});
+      await saveDraftPatch({ crossReview: { ...crossReview, [issue.key]: { state: "sent", title: issue.title, at: new Date().toISOString(), by: user.id } } }, other ? `Đã gửi yêu cầu kiểm tra cho “${other.title}”.` : "Đã ghi nhận.");
+      return;
+    }
+    if (action === "dismiss") await saveDraftPatch({ crossReview: { ...crossReview, [issue.key]: { state: "dismissed", note: note.slice(0, 200), title: issue.title, at: new Date().toISOString(), by: user.id } } }, "Đã đánh dấu không phải lỗi.");
+  };
   // F07: trạng thái từng đầu mục = tự nhận biết trong Bàn làm bài + người làm tự đánh dấu (khi làm trên Google Docs)
   const marks = draft?.itemState || {};
   const items = useMemo(() => mergeItems(status, marks), [status, marks]); // eslint-disable-line react-hooks/exhaustive-deps
   const docUrl = draft?.docUrl || "";
   const lastChangeReview = task.status === "changes" ? (task.reviews || []).filter(r => r.decision === "changes").slice(-1)[0] : null;
   const changes = lastChangeReview ? { comment: lastChangeReview.comment, fixed: Boolean(draft?.updatedAt && lastChangeReview.at && draft.updatedAt > lastChangeReview.at) } : null;
-  const ready = readyList({ outline: status, items: items.length ? items : null, words, docUrl, sources: sources.length, criteria: allReqs, answeredOf: q => answered(q, text), cross, pro, changes });
+  const ready = readyList({ outline: status, items: items.length ? items : null, words, docUrl, sources: sources.length, criteria: allReqs, answeredOf: q => answered(q, text), cross: [...cross, ...issueState.open.map(i => ({ tone: "warn", title: i.title }))], pro, changes });
   const step = stepOf(task, { words: words || (docUrl ? 1 : 0), checkedOk: (words > 0 || Boolean(docUrl)) && ready.every(x => x.ok) });
   const access = contentAccess({ words, docUrl, contentFrom: draft?.contentFrom });
   const deps = (task.dependsOn || []).map(id => tasks.find(t => t.id === id)).filter(Boolean);
@@ -438,13 +453,13 @@ function TaskWorkBody({ project, task, tasks }) {
                           </button>
                           <div className="tw-mark">
                             {x.input && isUrl(x.input) && <a href={x.input.trim()} target="_blank" rel="noreferrer">Mở đầu vào ↗</a>}
-                            {x.state === "done" ? <span className="tw-st done">✓ Đủ nội dung</span>
+                            {x.state === "done" ? <span className="tw-ist done">✓ Đủ nội dung</span>
                               : canWork && !locked ? (
-                                <select className={`tw-st ${x.final}`} value={x.mark?.state && x.mark.state !== "todo" ? x.mark.state : x.final === "doing" ? "doing" : "todo"} aria-label={`Trạng thái mục ${itemNo(partNo, i)}`}
+                                <select className={`tw-ist ${x.final}`} value={x.mark?.state && x.mark.state !== "todo" ? x.mark.state : x.final === "doing" ? "doing" : "todo"} aria-label={`Trạng thái mục ${itemNo(partNo, i)}`}
                                   onChange={e => (e.target.value === "waiting" ? setWaitFor({ id: x.id, note: x.mark?.note || "" }) : setMark(x.id, e.target.value))}>
                                   <option value="todo">Chưa làm</option><option value="doing">Đang làm</option><option value="waiting">Chờ đầu vào</option><option value="done">Đã xong</option>
                                 </select>
-                              ) : <span className={`tw-st ${x.final}`}>{ITEM_STATES[x.final].label}</span>}
+                              ) : <span className={`tw-ist ${x.final}`}>{ITEM_STATES[x.final].label}</span>}
                             {x.final === "waiting" && x.mark?.note && waitFor?.id !== x.id && <small className="tw-wnote">{x.mark.note}</small>}
                           </div>
                           {waitFor?.id === x.id && (
@@ -766,7 +781,7 @@ function TaskWorkBody({ project, task, tasks }) {
           </section>
         </main>
 
-        {free ? freePanel : <TaskAssist tier={tier} project={project} task={task} draft={draft} text={text} outline={status} official={official.length > 0} criteria={allReqs} ready={ready} cross={cross} facts={facts} docs={docs} comments={comments} tip={tip}
+        {free ? freePanel : <TaskAssist tier={tier} project={project} task={task} draft={draft} text={text} outline={status} official={official.length > 0} criteria={allReqs} ready={ready} cross={cross} issues={issueState} onIssue={onIssue} facts={facts} docs={docs} comments={comments} tip={tip}
           canEdit={canEdit} editorRef={editorRef} selText={selText} onSaveSource={saveSource}
           useLabel={outlineIsOfficial ? "Dùng làm bộ khung của phần" : "Dùng làm dàn ý của tôi"} canSetOutline={canEditOutline}
           onUseOutline={async items => { await saveOutline(items); flash(deskRef.current); }}

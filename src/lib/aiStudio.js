@@ -52,7 +52,7 @@ export const SCHEMAS = {
   write: obj({ text: STR, note: STR }),
   check: obj({ completeness: { type: "integer" }, summary: STR, issues: { type: "array", items: obj({ kind: { type: "string", enum: ["missing", "weak", "offtopic", "source", "format"] }, title: STR, detail: STR, fix: STR }) }, strengths: { type: "array", items: STR } }),
   chat: obj({ answer: STR }),
-  crosscheck: obj({ summary: STR, items: { type: "array", items: obj({ status: { type: "string", enum: ["ok", "warn", "unknown"] }, title: STR, detail: STR, where: STR }) } }),
+  crosscheck: obj({ summary: STR, items: { type: "array", items: obj({ status: { type: "string", enum: ["ok", "warn", "unknown"] }, kind: { type: "string", enum: ["conflict", "duplicate", "link", "scope", "stale", "other"] }, title: STR, detail: STR, where: STR, quote: STR }) } }),
   plan: obj({
     goal: STR,
     requirements: { type: "array", items: obj({ id: STR, type: { type: "string", enum: ["goal", "content", "method", "format", "evidence"] }, text: STR }) },
@@ -72,7 +72,7 @@ export const SYSTEM = {
   sources: BASE + " Nhiệm vụ: dùng công cụ tìm kiếm web để tìm 3–6 nguồn đáng tin cậy (cơ quan nhà nước, tổ chức quốc tế, báo cáo ngành, tạp chí, báo lớn) phù hợp với PHẦN ĐANG LÀM. Chỉ đưa nguồn có trong kết quả tìm kiếm, giữ nguyên đường link. why: 1–2 câu nói nguồn dùng cho ý nào. note: lưu ý ngắn về cách trích dẫn.",
   write: BASE + " Nhiệm vụ: hỗ trợ viết cho PHẦN ĐANG LÀM theo yêu cầu của người dùng (viết nháp đoạn, viết tiếp, diễn đạt lại, rút gọn). Văn phong học thuật, đoạn văn hoàn chỉnh, không dùng markdown. Dùng trích dẫn [1], [2]… chỉ khi khớp nguồn nhóm đã lưu; số liệu chưa có nguồn ghi [cần nguồn]. note: 1–2 câu nói người viết cần kiểm tra / bổ sung gì.",
   check: BASE + " Nhiệm vụ: đọc NỘI DUNG ĐÃ VIẾT của phần và đánh giá so với đề tài, đầu ra mong đợi và yêu cầu đề bài. completeness: mức hoàn thiện ước tính 0–100 (phần chưa viết = 0). issues: 2–6 vấn đề quan trọng nhất (missing = thiếu ý, weak = lập luận yếu, offtopic = lệch đề, source = thiếu nguồn / số liệu, format = trình bày), mỗi vấn đề có cách sửa cụ thể. strengths: 0–3 điểm tốt. summary: 1–2 câu tổng quát.",
-  crosscheck: BASE + " Nhiệm vụ: đối chiếu NỘI DUNG ĐÃ VIẾT của phần đang làm với SỐ LIỆU / THUẬT NGỮ NHÓM ĐÃ THỐNG NHẤT và NỘI DUNG CÁC PHẦN KHÁC. Tìm 2–6 điểm cần đối chiếu: số liệu khác nhau cho cùng một chỉ tiêu, năm số liệu khác nhau, thuật ngữ / tên gọi không thống nhất, ý mâu thuẫn, phần này lặp lại phần khác. Không kết luận số nào sai: nêu rõ hai giá trị, năm, nguồn (nếu có) để người viết tự kiểm tra. status: ok = đã thống nhất (có bằng chứng trong bài), warn = cần xác minh, unknown = chưa đủ dữ liệu để so. where: phần / đoạn liên quan. summary: 1–2 câu.",
+  crosscheck: BASE + " Nhiệm vụ (F09): đối chiếu NỘI DUNG ĐÃ VIẾT của phần đang làm với BỘ KHUNG / SỐ LIỆU NHÓM ĐÃ THỐNG NHẤT và NỘI DUNG CÁC PHẦN KHÁC. Tìm tối đa 6 điểm, mỗi điểm một kind: conflict = hai con số cho CÙNG một chỉ tiêu, cùng đối tượng, cùng kỳ, cùng đơn vị nhưng khác nhau (giá hiện tại khác giá dự kiến, ngân sách marketing khác tổng ngân sách thì KHÔNG phải mâu thuẫn); duplicate = hai phần thực sự viết cùng một nội dung / cùng nhiệm vụ (dùng chung định nghĩa hay chung từ khoá thì KHÔNG tính); link = phần này cần kết quả của phần khác nhưng lập luận không dựa trên kết quả đó (VD khảo sát nói khách ưu tiên độ bền mà chiến lược chỉ nói giảm giá); scope = lệch phạm vi đã thống nhất mà không giải thích; stale = dùng số liệu cũ khi nhóm đã cập nhật. Phải có nhiều trường hợp không phải lỗi: chỉ báo khi có bằng chứng. quote: chép NGUYÊN VĂN (≤ 20 từ) câu làm bằng chứng từ phần đang làm hoặc phần khác – không có câu thật thì để trống và status = unknown. where: tên phần liên quan. status: ok = đã thống nhất, warn = cần xem lại, unknown = chưa đủ dữ liệu (VD phần kia chưa viết). Không kết luận ai sai. summary: 1–2 câu.",
   chat: BASE + " Nhiệm vụ: trả lời câu hỏi của sinh viên về PHẦN ĐANG LÀM trong 2–8 câu, có thể kèm gạch đầu dòng bằng ký tự “- ”. Nếu câu hỏi không liên quan tới bài, trả lời ngắn và gợi ý quay lại phần bài."
 };
 SYSTEM.plan = BASE + " Nhiệm vụ (F08): lập kế hoạch bài nhóm từ ĐỀ BÀI và RUBRIC theo 5 công đoạn. "
@@ -122,7 +122,7 @@ export function normalize(mode, o, found = []) {
       note: clip(o.note, 400)
     };
   }
-  if (mode === "crosscheck") return { summary: clip(o.summary, 500), items: arr(o.items, 8).map(x => ({ status: ["ok", "warn", "unknown"].includes(x.status) ? x.status : "unknown", title: clip(x.title, 160), detail: clip(x.detail, 500), where: clip(x.where, 160) })).filter(x => x.title) };
+  if (mode === "crosscheck") return { summary: clip(o.summary, 500), items: arr(o.items, 8).map(x => ({ status: ["ok", "warn", "unknown"].includes(x.status) ? x.status : "unknown", title: clip(x.title, 160), detail: clip(x.detail, 500), kind: ["conflict", "duplicate", "link", "scope", "stale"].includes(x.kind) ? x.kind : "other", quote: clip(x.quote, 240), where: clip(x.where, 160) })).filter(x => x.title) };
   return null;
 }
 
