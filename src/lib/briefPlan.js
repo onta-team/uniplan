@@ -97,16 +97,19 @@ export const finalOf = kind => FINAL[kind] || FINAL.default;
  * phần người tạo chọn (mine) giao luôn cho người tạo. Việc ghép bài cuối giao người tạo, chờ mọi phần xong.
  * Hạn phần = ~75% quãng tới hạn an toàn (còn thời gian ghép), ghép bài = hạn an toàn.
  */
-export function planToDrafts({ parts, kind, deadline, bufferDays = 2, leaderId, mine = -1, today = todayStr() }) {
+// Dự án đề tài: lý do + bước bắt đầu của mục được lưu vào mô tả việc để người nhận mở ra là biết làm gì trước
+const describePart = p => [p.why && tidy(p.why) && `Vì sao cần làm: ${tidy(p.why)}.`, p.firstStep && tidy(p.firstStep) && `Bắt đầu từ đâu: ${tidy(p.firstStep)}.`].filter(Boolean).join("\n");
+
+export function planToDrafts({ parts, kind, deadline, bufferDays = 2, leaderId, mine = -1, final = null, today = todayStr() }) {
   const safe = addDays(deadline, -(Number(bufferDays) || 0)) > today ? addDays(deadline, -(Number(bufferDays) || 0)) : deadline;
   const span = Math.max(daysBetween(today, safe), 1);
   const partDue = addDays(today, Math.max(1, Math.min(span - 1, Math.round(span * 0.75))));
   const list = parts.map((p, i) => ({ ...p, i })).filter(p => tidy(p.title)); // giữ chỉ số gốc để "phần tôi làm" không lệch khi có dòng trống
   const drafts = list.map((p, k) => ({
-    key: k, title: tidy(p.title), expectedOutput: p.expectedOutput || "Phần bài viết hoàn chỉnh, có nguồn trích dẫn", assigneeId: p.i === mine ? leaderId : "",
+    key: k, title: tidy(p.title), expectedOutput: tidy(p.expectedOutput) || "Phần bài viết hoàn chỉnh, có nguồn trích dẫn", description: describePart(p), assigneeId: p.i === mine ? leaderId : "",
     dueDate: partDue, checkpointDate: midpoint(today, partDue), priority: "medium", dependsOnIndex: [], selfClaim: p.i === mine
   }));
-  const [ft, fo] = finalOf(kind);
+  const [ft, fo] = final || finalOf(kind);
   drafts.push({ key: list.length, title: ft, expectedOutput: fo, assigneeId: leaderId, dueDate: safe, checkpointDate: "", priority: "high", dependsOnIndex: list.map((_, i) => i), final: true });
   return drafts;
 }
