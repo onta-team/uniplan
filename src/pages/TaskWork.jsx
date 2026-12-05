@@ -442,6 +442,12 @@ function TaskWorkBody({ project, task, tasks }) {
           </span>
         )}
       </nav>
+      {query.moi === "1" && isLeader && (
+        <div className="tw-fresh" role="status">
+          <span><b>Nhóm đã tạo xong – đây là phần bạn nhận.</b> Đọc “Vì sao cần làm” và “Bắt đầu từ đâu” trong mô tả công việc để làm bước đầu tiên.</span>
+          <button className="btn btn-outline btn-small" onClick={() => navigate(`/projects/${project.id}?invite=1`)}>Gửi link mời cho nhóm →</button>
+        </div>
+      )}
       <div className="tw-grid">
         <main className="tw-main">
           <header className="tw-head">
