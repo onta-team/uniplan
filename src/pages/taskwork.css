@@ -372,3 +372,6 @@
 .tw-helpbar .btn{margin-left:auto}
 [data-theme="dark"] .tw-stuck,[data-theme="dark"] .tw-helpbar{background:#2a2433;border-color:#4a3a2a;color:var(--text)}
 [data-theme="dark"] .tw-helpbar span{color:var(--text)}
+
+/* Dự án đề tài: vừa tạo nhóm và mở phần mình nhận */
+.tw-fresh{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 14px;padding:12px 14px;background:var(--primary-soft,#eef3ff);border:1px solid #c9d8fa;border-radius:14px;font-size:14px}
