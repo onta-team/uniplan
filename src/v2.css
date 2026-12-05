@@ -1434,6 +1434,32 @@ html, body { overflow-x: clip; overscroll-behavior: none; touch-action: pan-x pa
 .qs-open input { margin-top: 3px; width: 18px; height: 18px; flex: 0 0 auto; }
 .qs-open b, .qs-open small { display: block; }
 .qs-open small { margin-top: 2px; color: var(--muted); font-size: 13px; }
+/* Dự án đề tài: lựa chọn nổi bật, ONTA hiểu đề, mỗi dòng tên + Tôi làm, Chi tiết mở 3 câu */
+.qs-opts button.qs-featured { background: var(--primary-soft, #eef3ff); border-color: #adc3f4; }
+.qs-opts button.qs-featured i { color: #fff; background: var(--primary, #2563eb); }
+.qs-tag { display: inline-block; margin-bottom: 4px; padding: 2px 8px; color: var(--primary, #2563eb); background: #fff; border: 1px solid #c9d8fa; border-radius: 999px; font-size: 11.5px; font-style: normal; font-weight: 800; }
+.qs-act-l { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.qs-sample { padding: 5px 10px; color: var(--primary); background: transparent; border: 1px dashed #bcd0fb; border-radius: 10px; font-size: 13px; font-weight: 700; }
+.qs-parts-h { flex-wrap: wrap; align-items: baseline; }
+.qs-parts-h b { white-space: nowrap; }
+.qs-read { margin: 2px 0 14px; padding: 12px 14px; background: #fff; border: 1px solid #d7e2fb; border-left: 4px solid var(--primary, #2563eb); border-radius: 12px; font-size: 14px; }
+.qs-read dl { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 8px 0 6px; }
+.qs-read dl div { display: flex; gap: 6px; padding: 4px 10px; background: #f3f6fe; border-radius: 999px; font-size: 13px; }
+.qs-read dt { color: var(--muted); }
+.qs-read dd { margin: 0; font-weight: 700; }
+.qs-read small { color: var(--muted); font-size: 12.5px; }
+.qs-rule { margin: 4px 0 6px; padding: 6px 10px; background: var(--yellow-soft, #fef5e7); border-radius: 8px; font-size: 13px; }
+.qs-parts li { flex-direction: column; align-items: stretch; gap: 0; background: #fff; border: 1px solid var(--border); border-radius: 12px; }
+.qs-parts li.open { border-color: #9db8f5; box-shadow: 0 4px 14px rgba(37, 99, 235, .08); }
+.qs-line { display: flex; align-items: center; gap: 8px; padding: 7px 8px; }
+.qs-title { flex: 1; min-width: 0; padding: 4px 2px; color: var(--text); background: transparent; font: inherit; font-size: 14.5px; font-weight: 650; text-align: left; }
+.qs-title em { color: var(--muted); font-weight: 500; }
+.qs-more { flex: 0 0 auto; padding: 6px 9px; color: var(--primary); background: transparent; border-radius: 9px; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+.qs-more:hover { background: var(--primary-soft, #e9f0ff); }
+.qs-detail { display: grid; gap: 10px; padding: 4px 12px 14px 42px; }
+.qs-d { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.qs-d input, .qs-d textarea { padding: 8px 10px; font: inherit; font-size: 14px; font-weight: 500; line-height: 1.45; color: var(--text); background: #f9fbff; border: 1px solid var(--border); border-radius: 10px; resize: vertical; }
+.qs-d input:focus, .qs-d textarea:focus { outline: 2px solid #bcd0fb; border-color: var(--primary); background: #fff; }
 @media (max-width: 560px) {
   .qs.inline { padding: 18px 16px; }
   .qs-head h2 { font-size: 19px; }
@@ -1441,9 +1467,10 @@ html, body { overflow-x: clip; overscroll-behavior: none; touch-action: pan-x pa
   .qs-act { flex-direction: column; align-items: stretch; }
   .qs-act .btn { width: 100%; }
   .qs-parts { padding: 10px; }
-  .qs-parts li { flex-wrap: wrap; }
-  .qs-parts input { flex-basis: calc(100% - 34px); }
-  .qs-mine { margin-left: 34px; }
+  .qs-line { flex-wrap: wrap; }
+  .qs-title { flex-basis: calc(100% - 34px); }
+  .qs-more { margin-left: 34px; }
+  .qs-detail { padding-left: 12px; }
 }
 
 /* ---------- Mission Card: trang mở link mời ---------- */
