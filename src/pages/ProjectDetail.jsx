@@ -473,6 +473,13 @@ export default function ProjectDetail({ id }) {
     navigate(`/projects/${id}?tab=${query.tab || "overview"}`, { replace: true });
   }, [project, query.task, tasks]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Dự án đề tài: vừa tạo nhóm và đã chọn "Tôi làm" → mở đúng phần vừa nhận (việc có order = vị trí phần trong bản nháp)
+  useEffect(() => {
+    if (!project || query.phan === undefined || !tasks.length) return;
+    const t = tasks.find(x => x.order === Number(query.phan) && x.assigneeId === user.id);
+    navigate(t ? `/viec/${id}/${t.id}?moi=1` : `/projects/${id}?invite=1`, { replace: true });
+  }, [project, query.phan, tasks]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (!project) {
     return <Card><Empty action={<button className="btn btn-soft btn-small" onClick={() => navigate("/projects")}>← Về danh sách nhóm</button>}>
       {projectsLoaded ? "Không tìm thấy nhóm, hoặc bạn không còn là thành viên." : "Đang tải..."}
