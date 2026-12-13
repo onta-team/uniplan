@@ -39,9 +39,10 @@ const ICONS = {
   gear: "M12 9a3 3 0 100 6 3 3 0 000-6zm7.4 3a7.4 7.4 0 00-.1-1.2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 00-2-1.2L14.5 3h-5l-.4 2.6a7.6 7.6 0 00-2 1.2l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 000 2.4l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 002 1.2l.4 2.6h5l.4-2.6a7.6 7.6 0 002-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z",
   docs: "M3 7h6l2 2h10v10a1 1 0 01-1 1H4a1 1 0 01-1-1V7zM3 7V5a1 1 0 011-1h5l2 2",
   tools: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
-  menu: "M4 6h16M4 12h16M4 18h16"
+  menu: "M4 6h16M4 12h16M4 18h16",
+  bell: "M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0"
 };
-const Icon = ({ name }) => <svg className="e-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICONS[name]} /></svg>;
+export const Icon = ({ name }) => <svg className="e-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICONS[name]} /></svg>;
 
 // Cấu trúc Education: Hôm nay → Việc của tôi → Nhóm của tôi → Lịch & Deadline → Tài liệu → Tiện ích học tập.
 // Bàn làm bài (Plus) mở từ trong nhiệm vụ; Work và Family chỉ nằm trong bộ chọn không gian.
@@ -153,7 +154,7 @@ function GroupNav({ path }) {
 
 // Thẻ gói ở menu trái: nhóm đang xem (hoặc nhóm mình làm trưởng) đã có Pro thì nói rõ + mở công cụ Pro, chưa có thì mời nâng cấp
 // Thẻ gói ở menu trái: luôn dẫn tới Bảng giá – người chưa mua xem gói, người đã mua xem lại tính năng / lên gói cao hơn
-function SidebarPlan({ projectId }) {
+export function SidebarPlan({ projectId }) {
   const plan = useGroupPlan("project", projectId);
   const pro = plan?.tier === "pro" && !plan.personal;
   return (
@@ -162,6 +163,53 @@ function SidebarPlan({ projectId }) {
       <b>{pro ? "Nhóm đang dùng Pro" : "Nâng cấp Pro"}</b>
       <span>{pro ? "Xem lại tính năng các gói hoặc gia hạn." : "Thêm công cụ hoàn thiện bài nhóm và ONTA AI."}</span>
       <button data-track={pro ? "sidebar_plan_pro" : "sidebar_upgrade"} onClick={() => navigate("/bang-gia")}>Nâng cấp</button>
+    </div>
+  );
+}
+
+const GROUP_KEY = uid => `onta_group_${uid}`;
+/** Nhóm đang chọn: nhóm trên URL, không thì nhóm chọn lần trước, không thì nhóm gần hạn nhất. */
+export function useCurrentGroup() {
+  const { user, projects } = useApp();
+  const { path } = useRoute();
+  const pid = (path.match(/^\/(?:projects|bai-nhom)\/([^/?]+)/) || [])[1];
+  useEffect(() => { if (pid) try { localStorage.setItem(GROUP_KEY(user.id), pid); } catch { /* bỏ qua */ } }, [pid, user.id]);
+  let last = null;
+  try { last = localStorage.getItem(GROUP_KEY(user.id)); } catch { /* bỏ qua */ }
+  const list = [...projects].sort((a, b) => String(a.deadline).localeCompare(String(b.deadline)));
+  return list.find(p => p.id === pid) || list.find(p => p.id === last) || list[0] || null;
+}
+/** Ô chuyển nhóm một chạm ở góc trên bên phải: sổ xuống các nhóm đang tham gia, giữ nguyên mục đang xem. */
+function GroupSwitch() {
+  const { projects } = useApp();
+  const { path, query } = useRoute();
+  const group = useCurrentGroup();
+  if (!group) return null;
+  const go = id => navigate(`/projects/${id}?tab=${/^\/projects\//.test(path) ? query.tab || "overview" : "overview"}`);
+  return (
+    <select className="e-gswitch" aria-label="Chuyển nhóm" value={group.id} onChange={e => go(e.target.value)}>
+      {projects.map(p => <option key={p.id} value={p.id}>{p.course ? `${p.course} · ${p.name}` : p.name}</option>)}
+    </select>
+  );
+}
+
+// Trang Thông báo (mục trong menu trái, cùng nội dung với chuông)
+export function NotificationsPage() {
+  const items = useNotifications();
+  const { user } = useApp();
+  if (!items.length) return <div className="card"><div className="empty">Không có gì cần xử lý. Tuyệt vời!</div></div>;
+  return (
+    <div className="card notif-page">
+      {TIERS.map(([tier, label]) => [tier, label, items.filter(i => i.tier === tier)]).map(([tier, label, list]) => list.length > 0 && (
+        <div key={tier}>
+          <div className={`notif-group t-${tier}`}>{label} ({list.length})</div>
+          {list.map(i => (
+            <button key={i.id} className="notif-item" onClick={() => { if (i.seenable) markSeen(user.id, [i.id]); navigate(i.go); }}>
+              <span className={`risk-dot t-${tier}`} /><span><span className="notif-title">{i.title}</span><span className="notif-meta">{i.meta}</span></span>
+            </button>
+          ))}
+        </div>
+      ))}
     </div>
   );
 }
@@ -181,29 +229,28 @@ function Sidebar() {
   const nearest = mine.find(p => p.id === last) || mine[0];
   const target = p => (p === "/" ? "/app/education" : p === "/bai-nhom" ? (nearest ? `/bai-nhom/${nearest.id}` : "/projects") : p);
   const nav = NAV.filter(n => (n.key !== "teacher" || isTeacher) && !(teacherOnly && ["/tasks", "/study"].includes(n.path))).map(n => ({ ...n, go: () => navigate(target(n.path)) }));
-  const [subOpen, setSubOpen] = useState(false);
   const need = myTasks.filter(t => !isDone(t) && (["changes", "help"].includes(t.status) || (t.dueDate && t.dueDate < todayStr() && t.status !== "submitted"))).length;
   // Thẻ gói theo nhóm đang mở; ngoài trang nhóm thì theo nhóm mình làm trưởng gần hạn nhất
   const openPid = (path.match(/^\/(?:projects|bai-nhom)\/([^/?]+)/) || [])[1];
   const planPid = (mine.find(p => p.id === openPid) || mine.find(p => p.leaderId === user.id))?.id;
   const active = p => (p === "/" ? path === "/" || path === "/app/education" : p === "/projects" ? GROUP_PATHS.some(x => path.startsWith(x)) : path.startsWith(p));
+  // Nhóm đang chọn: nhóm đang mở, không thì nhóm chọn gần nhất (chọn ở ô "Chuyển nhóm" góc trên bên phải)
   return (
     <aside className="e-side">
       <button className="e-brand" onClick={() => navigate("/app/education")} title="ONTA Education – Hôm nay">
         <svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true"><path d="M20 6L2 15l18 9 18-9z" fill="#ffffff" /><path d="M9 21v8c3.2 3.4 7 5 11 5s7.8-1.6 11-5v-8l-11 5.5z" fill="#9cc0ff" /><path d="M36 16v9" stroke="#ffffff" strokeWidth="2.4" strokeLinecap="round" /></svg>
         <span><b>ONTA</b><small>Education</small></span>
       </button>
+      {/* Cấu trúc ONTA Workspace V4: mục chính → Không gian nhóm (mục con của nhóm đang chọn) → Không gian riêng */}
       <nav className="e-nav" aria-label="Điều hướng chính">
-        {nav.filter(n => !n.phoneOnly).map(n => (
-          <div key={n.path} className="e-nav-i">
-            <button className={active(n.path) ? "on" : ""} aria-current={active(n.path) ? "page" : undefined} title={n.hint || n.label} onClick={n.go}>
-              <Icon name={n.icon} /><span>{n.label}</span>
-              {n.path === "/tasks" && need > 0 && <em>{need}</em>}
-              {n.path === "/docs" && unreadDocs > 0 && <em>{unreadDocs}</em>}
-              {n.sub && <i className={`e-caret ${subOpen ? "up" : ""}`} role="button" aria-label="Mở mục con" onClick={e => { e.stopPropagation(); setSubOpen(o => !o); }}>⌄</i>}
-            </button>
-            {n.sub && subOpen && <div className="e-sub">{n.sub.map(([t, sel]) => <button key={t} onClick={() => { navigate("/study"); setTimeout(() => document.querySelector(sel)?.scrollIntoView({ behavior: "smooth", block: "start" }), 250); }}>{t}</button>)}</div>}
-          </div>
+        {[["/", "home", "Trang chủ"], ["/tasks", "task", "Việc của tôi", need], ["/calendar", "calendar", "Lịch của tôi"], ["/thong-bao", "bell", "Thông báo"]].filter(([to]) => !(teacherOnly && to === "/tasks")).map(([to, icon, label, n]) => (
+          <div key={to} className="e-nav-i"><button className={active(to) ? "on" : ""} aria-current={active(to) ? "page" : undefined} onClick={() => navigate(target(to))}><Icon name={icon} /><span>{label}</span>{n > 0 && <em>{n}</em>}</button></div>
+        ))}
+        <div className="e-sec">Không gian nhóm</div>
+        <div className="e-nav-i"><button className={active("/projects") ? "on" : ""} onClick={() => navigate("/projects")}><Icon name="group" /><span>Nhóm của tôi</span></button></div>
+        <div className="e-sec">Không gian riêng</div>
+        {[["/tasks", "task", "Công việc cá nhân"], ["/docs", "docs", "Tài liệu"], ["/study", "tools", "Tiện ích học tập"], isTeacher && ["/teacher", "teacher", "Giảng viên"]].filter(Boolean).filter(([to]) => !(teacherOnly && to === "/study")).map(([to, icon, label]) => (
+          <div key={"p" + to} className="e-nav-i"><button className={to !== "/tasks" && active(to) ? "on" : ""} onClick={() => navigate(to)}><Icon name={icon} /><span>{label}</span>{to === "/docs" && unreadDocs > 0 && <em>{unreadDocs}</em>}</button></div>
         ))}
       </nav>
       {!teacherOnly && planPid && <SidebarPlan key={planPid} projectId={planPid} />}
@@ -221,13 +268,14 @@ function useTheme() {
 }
 
 // Ảnh đại diện góc trên: tài khoản, bảng giá, quản trị, đăng xuất
-export function AccountMenu() {
+export function AccountMenu({ v4 = null }) {
   const { user, actions, mode, backend, projects } = useApp();
   const showAdmin = useShowAdmin();
   const [menu, setMenu] = useState(false);
   const [theme, toggleTheme] = useTheme();
   const isLeader = projects.some(p => roleOf(p, user.id) === "leader");
-  const [view, setView] = useViewMode(user.id, isLeader);
+  const own = useViewMode(user.id, isLeader);
+  const [view, setView] = v4 ? [v4.view, v4.setView] : own; // v4: chỉ bản demo V4
   const { path } = useRoute();
   const home = path === "/" || path === "/app/education";
   const menuRef = useRef(null);
@@ -242,10 +290,10 @@ export function AccountMenu() {
       <div className="e-me-box">
         <button className="e-me-btn" onClick={() => setMenu(m => !m)} aria-label="Tài khoản" aria-expanded={menu}>
           <Avatar name={user.name} id={user.id} size={40} />
-          <span className="e-me-t"><b>{user.name}</b><small>{view === "leader" ? "Nhóm trưởng" : isLeader ? "Thành viên" : "Sinh viên"}</small></span>
+          <span className="e-me-t"><b>{user.name}</b><small>{view === "leader" ? "Nhóm trưởng" : view === "me" ? "Sinh viên" : isLeader || v4 ? "Thành viên" : "Sinh viên"}</small></span>
           <span className="e-me-caret" aria-hidden="true">⌄</span>
         </button>
-        {isLeader && home && (
+        {(v4?.setView || (!v4 && isLeader && home)) && (
           <div className="e-view" role="radiogroup" aria-label="Góc nhìn trang Hôm nay">
             {[["member", "Thành viên"], ["leader", "Nhóm trưởng"]].map(([id, t]) => <button key={id} role="radio" aria-checked={view === id} className={view === id ? "on" : ""} onClick={() => setView(id)}>{t}</button>)}
           </div>
@@ -432,6 +480,7 @@ export default function Layout({ title, subtitle, bare, children }) {
         {!native && <div className="e-bar">
           <span className="e-bar-space"><SpaceSwitcher current="education" brand /></span>
           <button className="e-search" onClick={() => setSearching(true)} title="Tìm nhanh (Ctrl K)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M21 21l-4.3-4.3M11 18a7 7 0 100-14 7 7 0 000 14z" /></svg><span>Tìm kiếm công việc, môn học, nhóm... (Ctrl + K)</span></button>
+          <GroupSwitch />
           <NotificationBell />
           <HelpButton />
           <AccountMenu />

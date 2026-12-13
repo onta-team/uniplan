@@ -5,6 +5,9 @@ import { useGroupPlan } from "../spaces/shared.jsx";
 import { HandoverSheet } from "./RescueCenter.jsx";
 import { EvidenceBlock } from "./Evidence.jsx";
 import { RescueAssistBox, SavedAssist } from "./RescueAssist.jsx";
+import { OpenMarketForm } from "./RescueMarket.jsx";
+import { canOpenMarket, marketLabel, isOpen as marketOpen } from "../lib/rescueMarket.js";
+import { navigate } from "../lib/router.js";
 import { hoursToOutput } from "../lib/rescueAssist.js";
 import { track as jt } from "../lib/tracker.js";
 import { canUse } from "../lib/plans.js";
@@ -257,11 +260,14 @@ function LeaderView({ project, task, state, go, busy, run }) {
           {(state === "risk" || state === "cause_wait") && <button className="btn btn-primary" disabled={busy} onClick={() => run(() => actions.recordNudge(project, task, 1, { msg: `Nhờ bạn cập nhật tình trạng "${task.title}" – nếu đang gặp khó khăn, chọn nguyên nhân để nhóm hỗ trợ.`, channel: "app" }, `Đã đề nghị ${owner} cập nhật`))}>Đề nghị {owner} cập nhật</button>}
           {!["risk", "resolved", "handover_wait", "verify_wait"].includes(state) && <button className="btn btn-primary" onClick={() => setMode("support")}>Phản hồi hỗ trợ</button>}
           {r.cause === "no_time" && state !== "handover_wait" && <button className="btn btn-outline" onClick={() => setMode("date")}>Điều chỉnh hạn</button>}
-          {!["handover_wait", "resolved", "verify_wait"].includes(state) && <button className="btn btn-outline" onClick={() => setMode("handover")}>Bàn giao công việc</button>}
+          {!["handover_wait", "resolved", "verify_wait"].includes(state) && !marketOpen(task) && <button className="btn btn-outline" onClick={() => setMode("handover")}>Bàn giao công việc</button>}
+          {canOpenMarket(task, state) && <button className="btn btn-outline" onClick={() => setMode("market")}>Mở đấu thầu cứu tiến độ</button>}
           {state === "handover_wait" && <button className="btn btn-outline" disabled={busy} onClick={() => run(() => go("cancel"))}>Huỷ đề xuất</button>}
           {!["risk", "resolved"].includes(state) && <button className="btn btn-soft" onClick={() => setMode("close")}>Đóng hồ sơ (không xác minh)</button>}
         </div>
       )}
+      {r.market && <p className="rs-wait">Đấu thầu: <b>{marketLabel(task)}</b> <button type="button" className="btn btn-soft btn-small" onClick={() => navigate(`/projects/${project.id}?tab=market`)}>Xem phiên đấu thầu</button></p>}
+      {mode === "market" && <OpenMarketForm project={project} task={task} onClose={() => setMode("")} />}
       {mode === "handover" && <HandoverSheet project={project} task={task} onClose={() => setMode("")} />}
       {mode === "close" && (
         <div className="rs-form">

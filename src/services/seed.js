@@ -2,7 +2,16 @@
 import { addDays, todayStr } from "../lib/date.js";
 import { untilMsOf } from "../lib/plans.js";
 
-export const DEMO_USERS = [
+// Bản demo V4: dùng đúng tên nhân vật trong giao diện V4 (Long – nhóm trưởng; Bình, An, Chi – thành viên)
+const V4 = Boolean(import.meta.env?.VITE_V4_DEMO);
+export const DEMO_USERS = V4 ? [
+  { id: "u_anh", name: "Long", email: "long@onta.demo", hint: "Nhóm trưởng · Marketing TMĐT" },
+  { id: "u_phuong", name: "Bình", email: "binh@onta.demo", hint: "Thành viên · Marketing TMĐT" },
+  { id: "u_dat", name: "An", email: "an@onta.demo", hint: "Thành viên" },
+  { id: "u_lan", name: "Chi", email: "chi@onta.demo", hint: "Thành viên · giữ quỹ nhóm" },
+  { id: "u_hanh", name: "Cô Thu Hạnh", email: "thuhanh@onta.demo", hint: "Giảng viên" },
+  { id: "u_admin", name: "Quản trị ONTA", email: "admin@onta.demo", hint: "Tài khoản quản trị (demo)" }
+] : [
   { id: "u_anh", name: "Ngọc Ánh", email: "ngocanh@uniplan.demo", hint: "Nhóm trưởng Marketing 01" },
   { id: "u_phuong", name: "Phương", email: "phuong@uniplan.demo", hint: "Thành viên" },
   { id: "u_dat", name: "Đạt", email: "dat@uniplan.demo", hint: "Nhóm trưởng Khởi nghiệp số" },
@@ -56,7 +65,7 @@ export function buildSeed() {
 
   const p1 = {
     id: "p_mkt01",
-    name: "Nhóm Marketing 01",
+    name: V4 ? "Marketing TMĐT" : "Nhóm Marketing 01",
     course: "Marketing căn bản",
     description: "Thuyết trình giữa kỳ: Phân tích hành vi người tiêu dùng Gen Z",
     deadline: d(5),

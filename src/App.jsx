@@ -1,9 +1,9 @@
 import { useApp } from "./context/AppContext.jsx";
 import { useRoute, match } from "./lib/router.js";
-import Layout from "./components/Layout.jsx";
+import Layout, { NotificationsPage } from "./components/Layout.jsx";
 import ModalHost from "./components/Modals.jsx";
 import { Mark } from "./components/Brand.jsx";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import WorkApp from "./spaces/WorkApp.jsx";
 import FamilyApp from "./spaces/FamilyApp.jsx";
 import { Welcome, SpaceIntro, AuthPage, PricingPage, DemoGuide } from "./pages/Public.jsx";
@@ -19,7 +19,8 @@ import { track as jt } from "./lib/tracker.js";
 import { isSpace, getSpace, setSpace } from "./lib/spaces.js";
 import { navigate } from "./lib/router.js";
 import Dashboard from "./pages/Dashboard.jsx";
-import MyTasks from "./pages/MyTasks.jsx";
+import MyTasks from "./pages/MyTasks.jsx"; // bản cũ – giữ để đối chiếu
+import MyTasksV4 from "./pages/MyTasksV4.jsx";
 import Projects from "./pages/Projects.jsx";
 import ProjectDetail from "./pages/ProjectDetail.jsx";
 import CalendarPage from "./pages/CalendarPage.jsx";
@@ -32,6 +33,10 @@ import TaskWork from "./pages/TaskWork.jsx";
 import AdminPage from "./pages/AdminPage.jsx";
 import AccountPage from "./pages/AccountPage.jsx";
 import { Responsive, MToday, MTasks, MGroups, MCalendar, MDocs, MStudy, MMore, MStats, MTemplates } from "./mobile/Mobile.jsx";
+
+// Giao diện V4 (khung public/v4.html) cho phần bên trong sau đăng nhập.
+// Bản demo (VITE_V4_DEMO) dùng dữ liệu mẫu Long/Bình; bản chính bắt đầu trống theo từng tài khoản.
+const V4Shell = lazy(() => import("./pages/V4Shell.jsx"));
 
 function useOnline() {
   const [online, setOnline] = useState(navigator.onLine !== false);
@@ -142,10 +147,11 @@ function resolve(path, user) {
   // Điện thoại (≤ 760px) dùng màn mobile riêng theo thiết kế; laptop giữ trang cũ
   const R = (desk, mob) => <Responsive desk={desk} mob={mob} />;
   if (path === "/" || path === "/app/education") return { bare: true, el: R(<Dashboard />, <MToday />) };
-  if (path === "/tasks") return { bare: true, el: R(<MyTasks />, <MTasks />) };
+  if (path === "/tasks") return { bare: true, el: R(<MyTasksV4 />, <MTasks />) };
   if (path === "/projects") return { title: "Nhóm của tôi", subtitle: "Tạo nhóm, mời thành viên và theo dõi tiến độ.", el: R(<Projects />, <MGroups />) };
   if (path === "/docs") return { title: "Tài liệu", subtitle: "Nguồn, tệp và kết quả bài nhóm – đề bài từ giảng viên, tài liệu nhóm, bài đã nộp.", el: R(<DocsPage />, <MDocs />) };
   if (path === "/study") return { bare: true, el: R(<StudyPage />, <MStudy />) };
+  if (path === "/thong-bao") return { title: "Thông báo", subtitle: "Mọi việc cần chú ý trong các nhóm của bạn.", el: <NotificationsPage /> };
   if (path === "/calendar") return { title: "Lịch & Deadline", subtitle: "Các hạn quan trọng, mốc bàn giao và lịch học/thi trong một lịch.", el: R(<CalendarPage />, <MCalendar />) };
   if (path === "/more") return { bare: true, el: <MMore /> };
   if (path === "/stats") return { bare: true, el: <MStats /> };
@@ -162,7 +168,7 @@ function resolve(path, user) {
 }
 
 export default function App() {
-  const { backend, backendError, user } = useApp();
+  const { backend, backendError, user, projects } = useApp();
   const { path, query } = useRoute();
   // Admin Control Center: ghi lượt mở trang (đã bỏ mã định danh) và lần vào trang chính đầu tiên của phiên
   useEffect(() => { if (backend) jt("page", { path }); }, [path, backend]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -229,6 +235,9 @@ export default function App() {
   if (path === "/huong-dan") return (<><GuidePage /><Toast /></>);
   if (path === "/account") return (<><AccountPage /><Toast /></>);
   if (path === "/thanh-toan") return (<><CheckoutPage query={query} /><Toast /></>);
+
+  const teacherOnly = projects.length > 0 && projects.every(p => p.members?.[user.id]?.role === "teacher");
+  if (!teacherOnly) return (<><Suspense fallback={<Splash />}><V4Shell /></Suspense><ModalHost /><Toast /></>);
 
   const page = resolve(path, user);
   return (

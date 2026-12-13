@@ -163,14 +163,6 @@ export default function MyTasks() {
     ? [[isDone(t) ? "Mở lại" : "Đánh dấu xong", () => actions.togglePersonal(t)], t.dueDate && ["Thêm vào lịch (.ics)", () => exportOne(t)], ["Xoá", () => { if (window.confirm(`Xoá “${t.title}”?`)) actions.deletePersonal(t.id); }, true]]
     : [["Mở trang làm bài", () => work(t)], !isDone(t) && t.status !== "submitted" && ["Cập nhật tiến độ", () => work(t, "?capnhat=1")], !isDone(t) && t.status !== "submitted" && ["Gặp khó khăn?", () => work(t, "?kho=1")], ["Mở nhóm", () => navigate(`/projects/${t.projectId}`)], t.dueDate && ["Thêm vào lịch (.ics)", () => exportOne(t)]]);
 
-  const STATS = [
-    { id: "", label: "Tổng công việc", n: myTasks.length, icon: I.list, tone: "blue" },
-    { id: "doing", label: "Đang làm", n: count("doing"), icon: I.play, tone: "blue" },
-    { id: "todo", label: "Chưa bắt đầu", n: count("todo"), icon: I.clock, tone: "orange" },
-    { id: "submitted", label: "Chờ duyệt", n: count("submitted"), icon: I.wait, tone: "violet" },
-    { id: "done", label: "Đã hoàn thành", n: count("done"), icon: I.check, tone: "green" }
-  ];
-
   return (
     <div className="vt">
       <div className="vt-main">
@@ -179,18 +171,7 @@ export default function MyTasks() {
           <button className="btn btn-outline btn-small" onClick={() => openModal("deadline")}><Ic d={I.plus} s={16} />Thêm việc cá nhân</button>
         </header>
 
-        <div className="vt-stats">
-          {STATS.map(s => (
-            <button key={s.label} className={`vt-stat ${only === s.id ? "on" : ""}`} aria-pressed={only === s.id} onClick={() => setOnly(s.id)}>
-              <i className={s.tone}><Ic d={s.icon} s={22} /></i><span><b>{s.n}</b><small>{s.label}</small></span>
-            </button>
-          ))}
-        </div>
-
         <div className="vt-filters">
-          <label className="vt-sel"><span className="sr">Môn học</span><select value={course} onChange={e => setCourse(e.target.value)}><option value="">Tất cả môn học</option>{courses.map(c => <option key={c}>{c}</option>)}</select></label>
-          <label className="vt-sel"><span className="sr">Nhóm</span><select value={group} onChange={e => setGroup(e.target.value)}><option value="">Tất cả nhóm</option>{groups.map(g => <option key={g}>{g}</option>)}</select></label>
-          <label className="vt-sel"><span className="sr">Hạn nộp</span><select value={due} onChange={e => setDue(e.target.value)}>{DUE.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
           <label className="vt-search"><Ic d={I.search} s={17} /><input value={q} onChange={e => setQ(e.target.value)} placeholder="Tìm công việc..." aria-label="Tìm công việc" />{q && <button aria-label="Xoá tìm kiếm" onClick={() => setQ("")}><Ic d={I.x} s={14} /></button>}</label>
         </div>
 

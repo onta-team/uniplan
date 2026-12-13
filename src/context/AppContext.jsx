@@ -4,6 +4,7 @@ import { isAssignedTo, roleOf, isDone, isOverdue, memberName } from "../lib/task
 import { setBlockIndex } from "../lib/blocking.js";
 import { activeKey, lateHours } from "../lib/metrics.js";
 import * as RF from "../lib/rescueFlow.js";
+import * as RM from "../lib/rescueMarket.js";
 import { evidenceOf } from "../lib/evidence.js";
 import { track as jt, setSink, setTrackedUser, installTracker, setPresenceSink } from "../lib/tracker.js";
 import { roleOf as adminRoleOf } from "../lib/adminRoles.js";
@@ -548,6 +549,67 @@ export function AppProvider({ children }) {
         else if (ev) track(project.id, ev, { tid: task.id });
         if (kind === "open" || kind === "cause") ping("rescue", project.id, task.id);
         if (kind === "propose") ping("handover_offer", project.id, task.id);
+        // Đóng hồ sơ khi đang giữ tiền thưởng đấu thầu: giải phóng tiền về quỹ
+        if (kind === "close" && RM.fundOf(project).holds[task.id]) await run(() => backend.updateProject(project.id, { fund: RM.releaseReward(RM.fundOf(project), task.id, task.title, user.id, now) }));
+      },
+      // ---------- Rescue Market (V4): đấu thầu cứu tiến độ bằng quỹ nhóm ----------
+      // Quỹ: project.fund (chỉ nhóm trưởng ghi). Phiên thầu: task.rescue.market (thành viên ghi được để đăng ký).
+      market: async (project, task, kind, ...args) => {
+        const now = nowIso();
+        const fund = RM.fundOf(project);
+        const name = id => memberName(project, id);
+        const saveFund = f => backend.updateProject(project.id, { fund: f });
+        // Lỗi quy tắc (quỹ không đủ, chưa chọn nguyên nhân…) báo ngay; lỗi lưu đã được run báo
+        const pure = fn => { try { return fn(); } catch (e) { notify(e.message, "error"); throw e; } };
+        if (kind === "fund") {
+          const f = pure(() => RM.setupFund(fund, args[0], user.id, now));
+          await run(() => saveFund(f), "Đã cập nhật quỹ nhóm");
+          return log(project.id, "cập nhật quỹ cứu tiến độ");
+        }
+        if (kind === "open") {
+          const meta = !task.rescue?.caseNo || task.rescue.state === "resolved" ? { caseNo: RF.nextCaseNo(tasksRef.current[project.id] || []), before: await evidenceSnap(project, task) } : {};
+          const patch = pure(() => RM.openMarket(task, args[0], user.id, now, meta));
+          const f = pure(() => RM.holdReward(fund, task.id, RM.REWARDS[0], task.title, user.id, now));
+          await run(async () => { await saveFund(f); await backend.updateTask(project.id, task.id, patch); }, `Đã mở đấu thầu ${RM.money(RM.REWARDS[0])}`);
+          track(project.id, "rescue_opened", { tid: task.id });
+          ping("rescue", project.id, task.id);
+          return log(project.id, `mở đấu thầu cứu "${task.title}"`);
+        }
+        if (kind === "bid" || kind === "decline") {
+          const patch = pure(() => (kind === "bid" ? RM.placeBid(task, user.id, now) : RM.declineBid(task, user.id)));
+          if (!patch) return;
+          await run(() => backend.updateTask(project.id, task.id, patch), kind === "bid" ? "Đã đăng ký – chờ nhóm trưởng chọn" : "Đã báo bận, không ảnh hưởng uy tín");
+          if (kind === "bid") log(project.id, `đăng ký nhận cứu "${task.title}"`);
+          return;
+        }
+        if (kind === "raise") {
+          const old = RM.marketOf(task).reward;
+          const patch = pure(() => RM.raiseReward(task, RM.fundAvailable(fund), user.id, now));
+          const m = patch.rescue.market;
+          const closed = m.status === "closed";
+          const f = closed ? RM.releaseReward(fund, task.id, task.title, user.id, now) : pure(() => RM.holdReward(fund, task.id, m.reward, task.title, user.id, now));
+          await run(async () => { await saveFund(f); await backend.updateTask(project.id, task.id, patch); }, closed ? "Đã đóng phiên và giải phóng tiền thưởng" : `Đã tăng thưởng lên ${RM.money(m.reward)}`);
+          return log(project.id, closed ? `đóng phiên đấu thầu "${task.title}" (không có người nhận)` : `tăng thưởng cứu "${task.title}" từ ${RM.money(old)} lên ${RM.money(m.reward)}`);
+        }
+        if (kind === "pick") {
+          const patch = pure(() => RM.pickWinner(task, args[0], user.id, now));
+          await run(() => backend.updateTask(project.id, task.id, patch), `Đã bàn giao cho ${name(args[0])} và khoá khoản thưởng`);
+          track(project.id, "handover_accepted", { tid: task.id });
+          ping("assigned", project.id, task.id);
+          return log(project.id, `chọn ${name(args[0])} cứu "${task.title}" qua đấu thầu`);
+        }
+        if (kind === "pay") {
+          const m = RM.marketOf(task);
+          const patch = pure(() => RM.markPaid(task, user.id, now));
+          const f = pure(() => RM.payReward(fund, task.id, m.winner, task.title, m.fault ? m.owner : "", user.id, now));
+          await run(async () => { await saveFund(f); await backend.updateTask(project.id, task.id, patch); }, "Đã ghi nhận chi thưởng");
+          return log(project.id, `xác nhận đã chi thưởng ${RM.money(m.reward)} cho ${name(m.winner)}`);
+        }
+        if (kind === "suggest") {
+          const rescue = { ...task.rescue, log: [...(task.rescue?.log || []), { by: user.id, at: now, state: task.rescue?.state, text: `Đề xuất phương án: ${args[0]}` }] };
+          await run(() => backend.updateTask(project.id, task.id, { rescue }), "Đã ghi nhận đề xuất – cần cả nhóm thống nhất");
+          return log(project.id, `đề xuất "${args[0]}" cho "${task.title}"`);
+        }
       },
       // ---------- Tài liệu chung (Free): nhóm trưởng tạo từ đề tài, mỗi phần là một việc ----------
       setupDoc: async (project, { title, template, rows, linkTaskIds = [] }) => {

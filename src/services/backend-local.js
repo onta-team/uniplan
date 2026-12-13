@@ -15,7 +15,7 @@ import { missionSummary } from "../lib/mission.js";
 import { can, roleOf, checkRoleChange, ROLES } from "../lib/adminRoles.js";
 import { canEditCms, canPublishCms, pageOf } from "../lib/cms.js";
 
-const DB_KEY = "uniplan_demo_db_v2";
+const DB_KEY = import.meta.env?.VITE_V4_DEMO ? "onta_demo_v44_db" : "uniplan_demo_db_v2";
 const SESSION_KEY = "uniplan_demo_session";
 
 function safeGet(storage, key) {

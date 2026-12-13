@@ -15,7 +15,9 @@ import { STATUS, PRIORITY, ROLE, MATERIAL_CATEGORIES } from "../lib/constants.js
 import { track as jt } from "../lib/tracker.js";
 import { copyText, uid, normalizeUrl, isValidUrl, linkKind, nowIso } from "../lib/utils.js";
 import { RescueRoom, ForecastStrip, FlowStrip } from "../components/Rescue.jsx";
+import { MarketBoard, FundCard } from "../components/RescueMarket.jsx";
 import TaskSheet from "../components/TaskSheet.jsx";
+import TaskTable from "../components/TaskTable.jsx";
 import { TierBadge, useGroupPlan } from "../spaces/shared.jsx";
 import { StudyEngine, RequirementChecker, LockedFeature } from "../components/PaidTools.jsx";
 import { ProjectStudio } from "../components/ProjectStudio.jsx";
@@ -291,6 +293,112 @@ function Rescue({ project, role }) {
   );
 }
 
+// ================= Nơi làm việc (V4): khung tiến độ + ô mở từng mục + nhiệm vụ gần đây =================
+const RESCUE_TABS = [["rescue", "Tổng quan"], ["market", "Đấu thầu công việc"], ["fund", "Quỹ nhóm"], ["contribution", "Đóng góp"]];
+function WorkspaceHome({ project, tasks, role, onTab, invite }) {
+  const { openModal } = useApp();
+  const [view, setView] = useState("list");
+  const today = todayStr();
+  const done = tasks.filter(isDone).length;
+  const risky = tasks.filter(t => rescueState(t, today)).length;
+  const member = role !== "teacher";
+  const tiles = [
+    ["tasks", "☷", "Nhiệm vụ", "Bảng công việc của cả nhóm"],
+    member && ["rescue", "◉", "Cứu tiến độ", risky ? `${risky} nhiệm vụ cần hỗ trợ` : "Chưa có việc cần cứu"],
+    ["workspace", "▤", "Tủ tài liệu", "Đề bài, nguồn và báo cáo"],
+    ["meetings", "◷", "Cuộc họp", "Lịch họp và trao đổi nhóm"],
+    member && ["fund", "▣", "Quỹ nhóm", "Quỹ cứu tiến độ của nhóm"],
+    ["contribution", "▥", "Đóng góp", "Công sức thực tế của từng người"]
+  ].filter(Boolean);
+  const more = [["members", "Thành viên"], ["handoffs", "Bàn giao"], member && ["studio", "Hoàn thiện bài"], member && ["tools", "Công cụ"], ["activity", "Lịch sử hoạt động"]].filter(Boolean);
+  const recent = [...tasks].sort((a, b) => Number(isDone(a)) - Number(isDone(b)) || String(a.dueDate || "9").localeCompare(String(b.dueDate || "9"))).slice(0, 10);
+  const tag = t => isDone(t) ? ["Đã duyệt", "ok"] : t.status === "submitted" ? ["Chờ duyệt", "info"] : t.status === "changes" ? ["Cần sửa", "bad"] : rescueState(t, today) ? ["Có rủi ro", "bad"] : ["doing", "help"].includes(t.status) ? ["Đang làm", "gray"] : ["Chưa bắt đầu", "gray"];
+  return (
+    <>
+      {invite && <MissionBoard project={project} tasks={tasks} role={role} fresh />}
+      <div className="ws-hero">
+        <small>{project.course ? project.course.toUpperCase() : "NHÓM HỌC TẬP"}</small>
+        <h2>{project.name}</h2>
+        {project.description && <p>{project.description}</p>}
+        <div className="ws-prog"><span>Tiến độ đầu ra đã duyệt</span><b>{done}/{tasks.length}</b></div>
+        <div className="ws-bar"><div style={{ width: `${tasks.length ? (100 * done) / tasks.length : 0}%` }} /></div>
+      </div>
+      <h3 className="ws-h">Nơi làm việc</h3>
+      <div className="ws-tiles">
+        {tiles.map(([id, ic, t, d]) => <button key={id} className="ws-tile" onClick={() => onTab(id)}><i>{ic}</i><b>{t}</b><small>{d}</small></button>)}
+      </div>
+      <div className="ws-more">{more.map(([id, t]) => <button key={id} onClick={() => onTab(id)}>{t}</button>)}</div>
+      <h3 className="ws-h">Nhiệm vụ gần đây</h3>
+      <div className="v4-bar">
+        <div className="v4-toggle" role="tablist" aria-label="Kiểu xem">
+          <button role="tab" aria-selected={view === "list"} className={view === "list" ? "on" : ""} onClick={() => setView("list")}>☷ Danh sách</button>
+          <button role="tab" aria-selected={view === "board"} className={view === "board" ? "on" : ""} onClick={() => setView("board")}>▥ Kanban</button>
+        </div>
+        {role === "leader" && <button className="v4-btn" onClick={() => openModal("taskForm", { project })}>+ Nhiệm vụ</button>}
+      </div>
+      {view === "board" ? (
+        <div className="v4-board">
+          {[["todo", "Chưa bắt đầu"], ["doing", "Đang thực hiện"], ["done", "Hoàn thành"]].map(([col, label]) => {
+            const list = tasks.filter(t => (col === "done" ? isDone(t) : col === "todo" ? !isDone(t) && t.status === "todo" : !isDone(t) && t.status !== "todo"));
+            return (
+              <div key={col} className="v4-col">
+                <div className="v4-colh"><b>{label}</b><span>{list.length}</span></div>
+                {list.map(t => { const [l, c] = tag(t); return (
+                  <button key={t.id} className="v4-task" onClick={() => navigate(`/viec/${project.id}/${t.id}`)}>
+                    <span className={`v4-tag ${c}`}>{l}</span><b>{t.title}</b>
+                    <div><span className="v4-chip">{t.assigneeId === "all" ? "Cả nhóm" : t.assigneeId ? memberName(project, t.assigneeId) : "Chưa giao"}</span><small>{t.dueDate ? formatShort(t.dueDate) : ""}</small></div>
+                  </button>); })}
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+      <div className="v4-card">
+        <div className="v4-row v4-head"><span>Tên nhiệm vụ</span><span>Phụ trách</span><span>Deadline</span><span>Trạng thái</span></div>
+        {recent.map(t => { const [l, c] = tag(t); return (
+          <button key={t.id} className={`v4-row ${isDone(t) ? "done" : ""}`} onClick={() => navigate(`/viec/${project.id}/${t.id}`)}>
+            <b>{t.title}</b><span>{t.assigneeId === "all" ? "Cả nhóm" : t.assigneeId ? memberName(project, t.assigneeId) : "Chưa giao"}</span><span>{t.dueDate ? formatShort(t.dueDate) : "Chưa đặt"}</span><span><span className={`v4-tag ${c}`}>{l}</span></span>
+          </button>); })}
+        {!recent.length && <div className="v4-empty">Chưa có nhiệm vụ.</div>}
+      </div>
+      )}
+    </>
+  );
+}
+
+// ================= Cuộc họp (V4): nhóm trưởng tạo lịch họp, cả nhóm xem =================
+function Meetings({ project, role }) {
+  const { actions } = useApp();
+  const [form, setForm] = useState(null);
+  const list = [...(project.meetings || [])].sort((a, b) => String(a.at).localeCompare(String(b.at)));
+  const save = async () => {
+    await actions.updateProject(project, { meetings: [...(project.meetings || []), { id: uid("mt"), name: form.name.trim(), at: form.at, note: form.note.trim() }] }, `tạo cuộc họp "${form.name.trim()}"`, "Đã tạo cuộc họp");
+    setForm(null);
+  };
+  const remove = m => actions.updateProject(project, { meetings: (project.meetings || []).filter(x => x.id !== m.id) }, `huỷ cuộc họp "${m.name}"`, "Đã huỷ cuộc họp");
+  return (
+    <Card title="Cuộc họp" description="Lịch họp và trao đổi của nhóm."
+      actions={role === "leader" && !form && <button className="btn btn-primary btn-small" onClick={() => setForm({ name: "", at: "", note: "" })}>+ Tạo cuộc họp</button>}>
+      {form && (
+        <div className="rs-form" style={{ marginBottom: 14 }}>
+          <label>Tên cuộc họp<input autoFocus value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="VD: Kiểm tra tiến độ giữa kỳ" /></label>
+          <label>Thời gian<input type="datetime-local" value={form.at} onChange={e => setForm(f => ({ ...f, at: e.target.value }))} /></label>
+          <label>Ghi chú / link họp<input value={form.note} onChange={e => setForm(f => ({ ...f, note: e.target.value }))} placeholder="VD: Google Meet, phòng A2.03" /></label>
+          <div className="rs-actions"><button className="btn btn-primary" disabled={!form.name.trim()} onClick={save}>Tạo cuộc họp</button><button className="btn btn-outline" onClick={() => setForm(null)}>Huỷ</button></div>
+        </div>
+      )}
+      {!list.length && !form && <Empty>Chưa có cuộc họp nào.{role === "leader" ? " Bấm “Tạo cuộc họp” để hẹn cả nhóm." : ""}</Empty>}
+      {list.map(m => (
+        <div key={m.id} className="mk-row">
+          <b>{m.name}</b>
+          <small>{m.at ? formatDateTime(m.at) : "Chưa đặt giờ"}{m.note ? ` · ${m.note}` : ""}</small>
+          {role === "leader" && <button className="btn btn-soft btn-small" onClick={() => remove(m)}>Huỷ</button>}
+        </div>
+      ))}
+    </Card>
+  );
+}
+
 // ================= Hoạt động =================
 function Activity({ project }) {
   const { backend } = useApp();
@@ -495,6 +603,9 @@ export default function ProjectDetail({ id }) {
     { id: "members", label: "Thành viên", icon: "users", count: role === "leader" ? (joinRequests[id] || []).length : 0 },
     { id: "activity", label: "Lịch sử hoạt động", icon: "clock" },
     { id: "tasks", label: "Bảng việc", count: tasks.filter(t => !isDone(t)).length, icon: "list" },
+    { id: "meetings", label: "Cuộc họp", count: (project.meetings || []).filter(m => !m.at || m.at >= todayStr()).length },
+    role !== "teacher" && { id: "market", label: "Đấu thầu" },
+    role !== "teacher" && { id: "fund", label: "Quỹ nhóm" },
     role !== "teacher" && { id: "rescue", label: "Cứu tiến độ", count: role === "leader" ? tasks.filter(t => rescueState(t, todayStr()) && rescueState(t, todayStr()) !== "fixing").length : 0, tone: "red" },
     { id: "handoffs", label: "Bàn giao", count: a.reviewQueue.length, tone: "blue" },
     role !== "teacher" && { id: "studio", label: "Hoàn thiện bài", tag: "Pro" },
@@ -514,7 +625,8 @@ export default function ProjectDetail({ id }) {
 
   const panel = (
       <div className="tab-panel">
-        {tab === "overview" && (
+        {tab === "overview" && <WorkspaceHome project={project} tasks={tasks} role={role} onTab={goTab} invite={Boolean(query.invite)} />}
+        {false && tab === "overview" && (
           <>
             {role !== "teacher" && <Milestone project={project} tasks={tasks} />}
             {role !== "teacher" && <PulseLine project={project} tasks={tasks} />}
@@ -525,10 +637,16 @@ export default function ProjectDetail({ id }) {
             <details className="room-more gp-extra"><summary><b>Dự báo về đích và bài nộp cuối</b><span>Tiến trình nhóm, việc sắp đến hạn, link bài nộp</span></summary><Overview project={project} tasks={tasks} role={role} /></details>
           </>
         )}
-        {tab === "tasks" && <Card><TaskSheet key={query.tab} project={project} tasks={tasks} role={role} initialView={query.tab === "gantt" ? "gantt" : "sheet"} /></Card>}
+        {tab === "tasks" && (query.tab === "gantt"
+          ? <Card><TaskSheet key={query.tab} project={project} tasks={tasks} role={role} initialView="gantt" /></Card>
+          : <TaskTable project={project} tasks={tasks} role={role} />)}
         {tab === "workspace" && <Workspace project={project} tasks={tasks} role={role} />}
         {tab === "handoffs" && <Handoffs project={project} tasks={tasks} role={role} />}
+        {RESCUE_TABS.some(([t]) => t === tab) && role !== "teacher" && <div className="ws-subtabs" role="tablist">{RESCUE_TABS.map(([t, l]) => <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? "on" : ""} onClick={() => goTab(t)}>{l}</button>)}</div>}
         {tab === "rescue" && <Rescue project={project} role={role} />}
+        {tab === "market" && <MarketBoard project={project} />}
+        {tab === "fund" && <FundCard project={project} />}
+        {tab === "meetings" && <Meetings project={project} role={role} />}
         {SUBTABS[tab] && (
           <nav className="e-subnav" aria-label="Mục con">
             {SUBTABS[tab].map(([sub, label, tier]) => <button key={sub} className={view === sub ? "on" : ""} onClick={() => navigate(`/projects/${id}?tab=${sub}`, { replace: true })}>{label}<span className={`tab-tag ${tier.toLowerCase()}`}>{tier}</span></button>)}
@@ -577,7 +695,7 @@ export default function ProjectDetail({ id }) {
 
   return (
     <>
-      <nav className="gp-crumb" aria-label="Đường dẫn"><button onClick={() => navigate("/projects")}>Nhóm của tôi</button><span>›</span><b>Chi tiết nhóm</b></nav>
+      <nav className="gp-crumb" aria-label="Đường dẫn"><button onClick={() => navigate("/projects")}>Nhóm của tôi</button><span>›</span>{tab === "overview" ? <b>Nơi làm việc</b> : <><button onClick={() => goTab("overview")}>Nơi làm việc</button><span>›</span><b>{tabs.find(t => t.id === tab)?.label.replace(/^👑 /, "")}</b></>}</nav>
       <section className="pt gp-head">
         <div className="pt-t">
           <h1>{project.name} <Glyph name="users" size={24} className="gp-ic" /></h1>
