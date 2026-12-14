@@ -2315,6 +2315,8 @@ const oxWaiting=()=>groupList.some(x=>!x.pid&&x.oxPending&&Date.now()-x.oxPendin
 const oxPG=pid=>groupList.find(g=>g.pid===pid);
 function oxGmSync(a){if(!a)return null;let o={...a};delete o.members;delete o.invites;delete o.code;delete o.removed;return o}
 function oxApplyState(g,d){oxSrv.ready[g.pid]=true;if(d.none||(d.dev&&d.dev===oxDev))return;
+  // Bản lưu từ phiên bản cũ (chưa có mã tab) mà máy này đang có nhiệm vụ: giữ bản trên máy rồi gửi lại lên máy chủ
+  if(!d.dev&&(groupWork[g.id]?.extra||[]).length&&(JSON.parse(d.work||'null')?.extra||[]).length<groupWork[g.id].extra.length)return;
   if(d.work===oxSrv.sentW[g.pid]&&d.gm===oxSrv.sentG[g.pid])return;
   try{let w=JSON.parse(d.work||'null');groupWork[g.id]=w||{title:g.name,body:'',extra:[]};let rg=JSON.parse(d.gm||'null'),a=gmData(g.id);if(rg&&a)Object.assign(a,rg,{members:a.members,invites:a.invites,code:a.code,removed:a.removed})}catch(e){return}
   oxSrv.sentW[g.pid]=d.work;oxSrv.sentG[g.pid]=d.gm;
