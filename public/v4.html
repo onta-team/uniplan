@@ -2308,16 +2308,24 @@ const oxSet0=window.ontaSet;window.ontaSet=function(o){if(o.tier&&o.tier!==oxTie
 dbNew=function(){if(!lead())return;if(!groupList.length){s.drawer='createGroup';return render()}let g=Number(dbUI.group);if(!groupList.some(x=>x.id===g))g=groupList.some(x=>x.id===activeGroup)?activeGroup:groupList[0].id;m14Assign(g)};
 const oxTierRender=render;render=function(){oxApplyTier();oxTierRender()};
 // ===== Bản chính: nhóm trong V4 nối với nhóm thật trên máy chủ (mã mời, thành viên, yêu cầu tham gia, nội dung nhóm) =====
-const oxSrv={seen:{},sentW:{},sentG:{},ready:{},pend:{},req:{},saveT:0};
+const oxSrv={seen:{},sentW:{},sentG:{},ready:{},pend:{},req:{},saveT:0,last:null};
+// Mã riêng của tab này: bản lưu do chính tab này gửi khi quay về thì bỏ qua (tránh bản cũ đè bản mới)
+const oxDev=Math.random().toString(36).slice(2,10);
+const oxWaiting=()=>groupList.some(x=>!x.pid&&x.oxPending&&Date.now()-x.oxPending<20000);
 const oxPG=pid=>groupList.find(g=>g.pid===pid);
 function oxGmSync(a){if(!a)return null;let o={...a};delete o.members;delete o.invites;delete o.code;delete o.removed;return o}
-function oxApplyState(g,d){oxSrv.ready[g.pid]=true;if(d.none)return;
+function oxApplyState(g,d){oxSrv.ready[g.pid]=true;if(d.none||(d.dev&&d.dev===oxDev))return;
   if(d.work===oxSrv.sentW[g.pid]&&d.gm===oxSrv.sentG[g.pid])return;
   try{let w=JSON.parse(d.work||'null');groupWork[g.id]=w||{title:g.name,body:'',extra:[]};let rg=JSON.parse(d.gm||'null'),a=gmData(g.id);if(rg&&a)Object.assign(a,rg,{members:a.members,invites:a.invites,code:a.code,removed:a.removed})}catch(e){return}
-  oxSrv.sentW[g.pid]=d.work;oxSrv.sentG[g.pid]=d.gm}
+  oxSrv.sentW[g.pid]=d.work;oxSrv.sentG[g.pid]=d.gm;
+  // Nội dung nhận từ máy chủ không phải do người này sửa: đặt lại mốc so sánh để không ghi nhầm vào Lịch sử hoạt động
+  try{gmLast=gmSnapshot();oxShotPrev=oxShot()}catch(e){}}
 function oxApplyGroups(list){
-  for(const r of list){oxSrv.seen[r.pid]=1;let g=oxPG(r.pid);
-    if(!g){g=groupList.find(x=>!x.pid&&x.oxPending&&x.name===r.name);if(g){g.pid=r.pid;delete g.oxPending}}
+  oxSrv.last=list;const wait=oxWaiting();
+  for(const r of list){let g=oxPG(r.pid);
+    // Đang chờ máy chủ trả mã cho nhóm vừa tạo: chưa tự thêm nhóm lạ (có thể chính là nhóm đó)
+    if(!g&&wait)continue;
+    oxSrv.seen[r.pid]=1;
     if(!g){let id=Date.now()+Math.floor(Math.random()*997);g={id,pid:r.pid,name:r.name,n:r.members.length,icon:esc((r.name||'N')[0]),color:'#c5e9d9',type:'Nhóm'};groupList.push(g);groupWork[id]??={title:r.name,body:'',extra:[]}}
     g.name=r.name;g.lead=r.lead;g.code=r.code;g.n=Math.max(1,r.members.length);
     let a=gmData(g.id);if(a){a.members=[...r.members];a.removed=(a.removed||[]).filter(n=>!r.members.includes(n));a.code=r.code;a.invites=r.requests.map((q,i)=>{let id=800000+i;oxSrv.req[g.id+':'+id]=q.uid;return {id,name:q.name,state:'pending',at:q.at||new Date().toISOString()}})}
@@ -2330,10 +2338,10 @@ function oxSyncOut(){
     if(!g.pid){if(!g.oxPending||Date.now()-g.oxPending>20000){g.oxPending=Date.now();oxTell({createGroup:{key:g.id,name:g.name,deadline:groupWork[g.id]?.planner?.deadline||''}})}continue}
     if(!oxSrv.ready[g.pid])continue;
     let w=JSON.stringify(groupWork[g.id]||null),gm=JSON.stringify(oxGmSync(gmData(g.id)));
-    if(w!==oxSrv.sentW[g.pid]||gm!==oxSrv.sentG[g.pid]){oxSrv.sentW[g.pid]=w;oxSrv.sentG[g.pid]=gm;oxTell({saveGroup:{pid:g.pid,work:w,gm}})}}}
+    if(w!==oxSrv.sentW[g.pid]||gm!==oxSrv.sentG[g.pid]){oxSrv.sentW[g.pid]=w;oxSrv.sentG[g.pid]=gm;oxTell({saveGroup:{pid:g.pid,work:w,gm,dev:oxDev}})}}}
 const oxSyncSet0=window.ontaSet;window.ontaSet=function(o){let re=false;
   if(o.groups){oxApplyGroups(o.groups);re=true}
-  if(o.linked){let g=groupList.find(x=>x.id===o.linked.key);if(g){for(const d of groupList.filter(x=>x!==g&&x.pid===o.linked.pid))groupList.splice(groupList.indexOf(d),1);g.pid=o.linked.pid;g.lead=true;delete g.oxPending;re=true}}
+  if(o.linked){let g=groupList.find(x=>x.id===o.linked.key);if(g){for(const d of groupList.filter(x=>x!==g&&x.pid===o.linked.pid))groupList.splice(groupList.indexOf(d),1);g.pid=o.linked.pid;g.lead=true;delete g.oxPending;re=true;if(oxSrv.last)oxApplyGroups(oxSrv.last)}}
   if(o.v4state){let g=oxPG(o.v4state.pid);if(g){oxApplyState(g,o.v4state);re=true}else oxSrv.pend[o.v4state.pid]=o.v4state}
   if(re){render();return}return oxSyncSet0(o)};
 const oxSyncRender=render;render=function(){if(!s.drawer&&!planner)oxMaking=false;oxSyncRender();clearTimeout(oxSrv.saveT);oxSrv.saveT=setTimeout(oxSyncOut,1200)};

@@ -357,7 +357,7 @@ service cloud.firestore {
       // Giao diện V4: nội dung nhóm (nhiệm vụ, tài liệu, quản lý nhóm) – mọi thành viên (không phải giảng viên) đọc / ghi; giảng viên chỉ đọc
       match /v4/{doc} {
         allow read: if isMember(pid);
-        allow write: if isMember(pid) && roleIn(pid) != 'teacher' && request.resource.data.keys().hasOnly(['work', 'gm', 'updatedAt', 'by']) && request.resource.data.by == request.auth.uid;
+        allow write: if isMember(pid) && roleIn(pid) != 'teacher' && request.resource.data.keys().hasOnly(['work', 'gm', 'dev', 'updatedAt', 'by']) && request.resource.data.by == request.auth.uid;
       }
 
       match /tasks/{tid} {

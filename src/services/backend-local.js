@@ -425,7 +425,7 @@ export const backend = {
     return () => window.removeEventListener("storage", on);
   },
   async saveV4(projectId, userId, data) {
-    safeSet(localStorage, "onta_v4_state_" + projectId, JSON.stringify({ work: data.work, gm: data.gm, updatedAt: nowIso(), by: userId }));
+    safeSet(localStorage, "onta_v4_state_" + projectId, JSON.stringify({ work: data.work, gm: data.gm, dev: String(data.dev || ""), updatedAt: nowIso(), by: userId }));
   },
   watchJoinRequests(projectId, cb) {
     return subscribe(() => clone(Object.entries(db.joinRequests?.[projectId] || {}).map(([uid, r]) => ({ uid, ...r })).sort((a, b) => a.at.localeCompare(b.at))), cb);

@@ -417,7 +417,7 @@ export const backend = {
     return onSnapshot(doc(fs, "projects", projectId, "v4", "state"), snap => cb(snap.exists() ? snap.data() : null), onError);
   },
   async saveV4(projectId, userId, data) {
-    await setDoc(doc(fs, "projects", projectId, "v4", "state"), { work: data.work, gm: data.gm, updatedAt: nowIso(), by: userId });
+    await setDoc(doc(fs, "projects", projectId, "v4", "state"), { work: data.work, gm: data.gm, dev: String(data.dev || ""), updatedAt: nowIso(), by: userId });
   },
   watchJoinRequests(projectId, cb, onError) {
     return onSnapshot(collection(fs, "projects", projectId, "joinRequests"),
