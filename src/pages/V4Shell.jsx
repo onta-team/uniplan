@@ -134,7 +134,7 @@ export default function V4Shell() {
   return (
     <div className="e-app v4-app">
       <iframe key={user.id} ref={frame} className="v4-frame" src="/v4.html" title="ONTA Education" allow="clipboard-write" onLoad={onLoad} />
-      <div ref={me} className="v4-me" hidden={drawer}><AccountMenu v4={DEMO ? { view: role === "Long" ? "leader" : "member" } : { view: "me" }} /></div>
+      <div ref={me} className="v4-me" hidden={drawer}><AccountMenu v4={DEMO ? { view: role === "Long" ? "leader" : "member" } : { view: groups.some(g => g.lead) ? "leader" : "me" }} /></div>
       <aside ref={side} className="e-side v4-side">
         <UserRow user={user} tier={tier} />
       </aside>
