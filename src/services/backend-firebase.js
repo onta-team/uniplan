@@ -412,6 +412,13 @@ export const backend = {
   async cancelJoinRequest(user, projectId) {
     await guard(deleteDoc(doc(fs, "projects", projectId, "joinRequests", user.id)));
   },
+  // Giao diện V4: nội dung nhóm lưu ở projects/{id}/v4/state (chuỗi JSON để tránh giới hạn mảng lồng của Firestore)
+  watchV4(projectId, cb, onError) {
+    return onSnapshot(doc(fs, "projects", projectId, "v4", "state"), snap => cb(snap.exists() ? snap.data() : null), onError);
+  },
+  async saveV4(projectId, userId, data) {
+    await setDoc(doc(fs, "projects", projectId, "v4", "state"), { work: data.work, gm: data.gm, updatedAt: nowIso(), by: userId });
+  },
   watchJoinRequests(projectId, cb, onError) {
     return onSnapshot(collection(fs, "projects", projectId, "joinRequests"),
       snap => cb(snap.docs.map(d => ({ uid: d.id, ...d.data() })).sort((x, y) => (x.at || "").localeCompare(y.at || ""))), onError);

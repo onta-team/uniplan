@@ -416,6 +416,17 @@ export const backend = {
     return db.projects[projectId]?.memberIds.includes(user.id) ? "member" : "gone";
   },
   async cancelJoinRequest(user, projectId) { if (db.joinRequests?.[projectId]) delete db.joinRequests[projectId][user.id]; persist(); },
+  // Giao diện V4 (bản chạy không Firebase): lưu nội dung nhóm trong trình duyệt
+  watchV4(projectId, cb) {
+    const read = () => { try { cb(JSON.parse(localStorage.getItem("onta_v4_state_" + projectId) || "null")); } catch { cb(null); } };
+    read();
+    const on = e => { if (e.key === "onta_v4_state_" + projectId) read(); };
+    window.addEventListener("storage", on);
+    return () => window.removeEventListener("storage", on);
+  },
+  async saveV4(projectId, userId, data) {
+    safeSet(localStorage, "onta_v4_state_" + projectId, JSON.stringify({ work: data.work, gm: data.gm, updatedAt: nowIso(), by: userId }));
+  },
   watchJoinRequests(projectId, cb) {
     return subscribe(() => clone(Object.entries(db.joinRequests?.[projectId] || {}).map(([uid, r]) => ({ uid, ...r })).sort((a, b) => a.at.localeCompare(b.at))), cb);
   },

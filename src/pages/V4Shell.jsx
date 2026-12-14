@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { useApp } from "../context/AppContext.jsx";
 import { useRoute, navigate } from "../lib/router.js";
 import { roleOf } from "../lib/task.js";
+import { todayStr, addDays } from "../lib/date.js";
 import { AccountMenu } from "../components/Layout.jsx";
 import { Avatar } from "../components/ui.jsx";
 import { useGroupPlan } from "../spaces/shared.jsx";
@@ -31,7 +32,7 @@ function UserRow({ user, tier }) {
 }
 
 export default function V4Shell() {
-  const { user, projects, actions } = useApp();
+  const { user, projects, actions, backend, joinRequests } = useApp();
   const { path } = useRoute();
   const frame = useRef(null), me = useRef(null), side = useRef(null);
   const [drawer, setDrawer] = useState(false);
@@ -46,8 +47,17 @@ export default function V4Shell() {
   const planPid = (mine.find(p => p.leaderId === user.id) || mine[0])?.id;
   // Gói đang dùng (Plus cá nhân hoặc Pro của nhóm) – hiện ở góc dưới trái và áp cho giao diện V4 ở bản chính
   const tier = useGroupPlan("project", planPid)?.tier || "free";
+  // Bản chính: nhóm trong giao diện V4 = nhóm thật trên máy chủ (mã mời, thành viên, yêu cầu tham gia, nội dung nhóm)
+  const clean = n => String(n || "").replace(/\(.*?\)/g, "").trim() || "Thành viên";
+  const groups = DEMO ? [] : mine.map(p => ({
+    pid: p.id, name: p.name, code: p.inviteCode || "", lead: p.leaderId === user.id,
+    members: Object.values(p.members || {}).filter(m => m.role !== "teacher").map(m => clean(m.name)),
+    requests: (joinRequests?.[p.id] || []).filter(r => r.role !== "teacher").map(r => ({ uid: r.uid, name: clean(r.name), at: r.at || "" }))
+  }));
+  const groupsKey = JSON.stringify(groups);
+  const states = useRef({}), made = useRef({});
   const now = useRef({});
-  now.current = { person, role, user };
+  now.current = { person, role, user, projects, joinRequests, actions, backend, groups };
 
   const choose = who => {
     const c = now.current;
@@ -64,6 +74,13 @@ export default function V4Shell() {
 
   window.__ontaV4 = { role, name, me: myName, uid: user.id, tier };
   useEffect(() => { if (!DEMO) send({ tier }); }, [tier]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!DEMO) send({ groups }); }, [groupsKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const pidsKey = DEMO ? "" : mine.map(p => p.id).sort().join(",");
+  useEffect(() => {
+    if (DEMO || !backend?.watchV4 || !pidsKey) return undefined;
+    const offs = pidsKey.split(",").map(pid => backend.watchV4(pid, d => { states.current[pid] = d; send({ v4state: { pid, none: !d, ...(d || {}) } }); }, () => {}));
+    return () => offs.forEach(off => off && off());
+  }, [pidsKey, backend]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { send({ role, name }); }, [role, name]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const p = PAGE[path]; if (p && p !== "home") send({ page: p }); }, [path]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -73,6 +90,7 @@ export default function V4Shell() {
       if ("drawer" in m) setDrawer(m.drawer);
       if (m.person) choose(m.person);
       if (typeof m.go === "string" && m.go.startsWith("/")) navigate(m.go);
+      if (!DEMO) bridge(m);
     };
     const onKey = e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); win()?.focus(); win()?.ontaSearch?.(); } };
     const mo = new MutationObserver(() => send({ theme: theme() }));
@@ -85,9 +103,30 @@ export default function V4Shell() {
     return () => { mo.disconnect(); ro.disconnect(); window.removeEventListener("message", onMsg); window.removeEventListener("keydown", onKey); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Lệnh từ giao diện V4 (bản chính)
+  const bridge = m => {
+    const c = now.current, proj = pid => c.projects.find(p => p.id === pid);
+    if (m.createGroup && !made.current[m.createGroup.key]) {
+      const g = m.createGroup;
+      made.current[g.key] = 1;
+      const deadline = /^\d{4}-\d{2}-\d{2}$/.test(g.deadline || "") ? g.deadline : addDays(todayStr(), 30);
+      c.actions.createProject({ name: String(g.name || "Nhóm mới").slice(0, 80), deadline, course: "" })
+        .then(pid => pid && send({ linked: { key: g.key, pid } }))
+        .catch(() => { delete made.current[g.key]; });
+    }
+    if (m.saveGroup && proj(m.saveGroup.pid)) c.backend.saveV4(m.saveGroup.pid, c.user.id, m.saveGroup).catch(() => {});
+    if (m.regen && proj(m.regen) && proj(m.regen).leaderId === c.user.id) c.actions.regenerateCode(proj(m.regen), "member");
+    if (m.joinReq) {
+      const p = proj(m.joinReq.pid), req = (c.joinRequests?.[m.joinReq.pid] || []).find(r => r.uid === m.joinReq.uid);
+      if (p && req) (m.joinReq.yes ? c.actions.approveJoin(p, req) : c.actions.rejectJoin(p, req)).catch(() => {});
+    }
+    if (typeof m.joinCode === "string" && /^[A-Z0-9]{4,10}$/i.test(m.joinCode.trim())) navigate(`/m/${m.joinCode.trim().toUpperCase()}`);
+  };
+
   const onLoad = () => {
     const page = PAGE[path];
     send({ role, name, theme: theme(), ...sizes(), ...(page ? { page } : {}) });
+    if (!DEMO) { send({ groups: now.current.groups }); for (const [pid, d] of Object.entries(states.current)) send({ v4state: { pid, none: !d, ...(d || {}) } }); }
     // Bấm vào khung thì đóng menu tài khoản đang mở
     try { frame.current.contentDocument.addEventListener("mousedown", () => document.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }))); } catch { /* bỏ qua */ }
   };
