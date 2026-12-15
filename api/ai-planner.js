@@ -91,7 +91,7 @@ export default async function handler(req, res) {
     if (e instanceof Quota || /^GEMINI_HTTP_429|^AI_CALL_LIMIT/.test(msg)) { outcome = "quota"; return res.status(429).json({ error: "AI đọc đề đã hết lượt hôm nay. ONTA dùng bản nháp từ thư viện cách làm.", code: "quota" }); }
     const code = INPUT_CODES.find(c => msg.startsWith(c));
     if (code) { outcome = "input"; return res.status(400).json({ error: e.inputIssues?.[0]?.message || "Đề tài hoặc hạn nộp chưa hợp lệ.", code: msg.split(" ")[0] }); }
-    console.error("AI Planner lỗi:", msg.slice(0, 300));
+    console.error("AI Planner lỗi:", msg.slice(0, 300), e?.detail ? "| Google: " + e.detail : "");
     return res.status(503).json({ error: "AI chưa đọc được đề lúc này. ONTA dùng bản nháp từ thư viện cách làm.", code: "ai_unavailable" });
   } finally {
     // Nhật ký không chứa đề tài hay nội dung người dùng.
