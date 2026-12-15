@@ -4,7 +4,7 @@
 //   POST /api/push { mode: "test" }                  (Bearer ID token) → gửi thử tới thiết bị của chính mình
 // Trình duyệt không gửi được nội dung tuỳ ý: tiêu đề / nội dung dựng từ dữ liệu thật trong Firestore (src/lib/push.js).
 // Biến môi trường: FIREBASE_SERVICE_ACCOUNT, VITE_FIREBASE_API_KEY (đã có), VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY.
-import { eventFor, PING_TYPES, joinRequestEvent } from "../src/lib/push.js";
+import { eventFor, PING_TYPES, joinRequestEvent, v4Event } from "../src/lib/push.js";
 import { pushReady, pushTo, pushTest } from "./_pushsend.js";
 
 let cache;
@@ -61,6 +61,20 @@ export default async function handler(req, res) {
       if (ev.skip) return res.status(200).json({ ok: false, reason: ev.skip });
       const prefs = (await db.collection("users").doc(ev.to).get()).data()?.preferences || {};
       return res.status(200).json(await pushTo(db, FieldValue, ev, prefs));
+    }
+    if (body.mode === "v4") {
+      // Giao diện V4 báo có thông báo mới cho thành viên khác trong nhóm (tối đa 20 sự kiện / lần)
+      const events = Array.isArray(body.events) ? body.events.slice(0, 20) : [];
+      const projects = {}, out = [];
+      for (const e of events) {
+        if (!ID.test(e?.pid || "")) { out.push({ ok: false, reason: "Thiếu nhóm" }); continue; }
+        if (!(e.pid in projects)) { const s = await db.collection("projects").doc(e.pid).get(); projects[e.pid] = s.exists ? { id: s.id, ...s.data() } : null; }
+        const ev = v4Event({ project: projects[e.pid], callerId: uid, to: e.to, kind: e.kind, key: e.key });
+        if (ev.skip) { out.push({ ok: false, reason: ev.skip }); continue; }
+        const prefs = (await db.collection("users").doc(ev.to).get()).data()?.preferences || {};
+        out.push(await pushTo(db, FieldValue, ev, prefs));
+      }
+      return res.status(200).json({ ok: true, sent: out.filter(x => x.ok).length, results: out.map(x => x.ok ? "ok" : x.reason) });
     }
     if (body.mode !== "ping") return res.status(400).json({ error: "mode không hợp lệ" });
     if (!PING_TYPES.includes(body.type) || !ID.test(body.pid || "") || !ID.test(body.tid || "")) return res.status(400).json({ error: "Thiếu hoặc sai thông tin sự kiện" });

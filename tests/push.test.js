@@ -58,3 +58,27 @@ test("Tin 8:00 gom nhiều việc thành 1 thông báo, mở đúng việc đầ
   const ev = dailyMemberPush([{ title: "A", reason: "trễ 2 ngày", projectName: "Nhóm A", projectId: "p1", taskId: "t1" }, { title: "B", reason: "hạn mai" }], "2026-11-27");
   assert.match(ev.title, /2 việc/); assert.match(ev.body, /\+1 việc khác/); assert.match(ev.url, /task=t1/); assert.equal(ev.key, "due:2026-11-27");
 });
+
+// ---------- Thông báo từ giao diện V4 (V4.3-25: thông báo ngoài website) ----------
+import { v4Event, V4_TYPES, PUSH_TYPES } from "../src/lib/push.js";
+const v4p = { id: "P1", name: "Marketing", leaderId: "u1", memberIds: ["u1", "u2", "u3", "t1"], members: { u1: { name: "Gia" }, u2: { name: "Bình (K22)" }, u3: { name: "Chi" }, t1: { name: "Cô Lan", role: "teacher" } } };
+test("v4Event: tìm đúng người nhận theo tên, nội dung do máy chủ dựng", () => {
+  const e = v4Event({ project: v4p, callerId: "u1", to: "Bình", kind: "task", key: "g:m14:0:pending" });
+  assert.equal(e.to, "u2");
+  assert.equal(e.type, "assigned");
+  assert.equal(e.key, "v4:P1:g:m14:0:pending");
+  assert.match(e.body, /Marketing/);
+  assert.equal(e.url, "/#/thong-bao");
+});
+test("v4Event: chặn người ngoài nhóm, tự báo mình, loại lạ, tên trùng, giáo viên", () => {
+  assert.ok(v4Event({ project: v4p, callerId: "x9", to: "Bình", kind: "task", key: "k" }).skip);
+  assert.ok(v4Event({ project: v4p, callerId: "u2", to: "Bình", kind: "task", key: "k" }).skip);
+  assert.ok(v4Event({ project: v4p, callerId: "u1", to: "Bình", kind: "spam", key: "k" }).skip);
+  assert.ok(v4Event({ project: v4p, callerId: "u1", to: "Cô Lan", kind: "task", key: "k" }).skip);
+  const dup = { ...v4p, members: { ...v4p.members, u3: { name: "Bình" } } };
+  assert.ok(v4Event({ project: dup, callerId: "u1", to: "Bình", kind: "task", key: "k" }).skip);
+  assert.ok(v4Event({ project: { ...v4p, dissolvedAt: "x" }, callerId: "u1", to: "Bình", kind: "task", key: "k" }).skip);
+});
+test("v4Event: mọi loại V4 đều có loại tin người dùng chọn được", () => {
+  for (const k of Object.keys(V4_TYPES)) assert.ok(PUSH_TYPES.some(t => t.id === V4_TYPES[k].type), k);
+});

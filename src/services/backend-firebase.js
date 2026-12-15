@@ -191,6 +191,7 @@ export const backend = {
     return onSnapshot(collection(fs, "users", userId, "push"), s => cb(s.docs.map(d => ({ id: d.id, ua: d.data().ua || "", createdAt: d.data().createdAt || "" }))), () => cb([]));
   },
   async pushTest() { return callPush({ mode: "test" }); },
+  async pushV4(events) { try { return await callPush({ mode: "v4", events }); } catch (e) { return { ok: false, reason: e.message }; } },
   // Zalo Bot: kết nối bằng mã gửi cho bot; trạng thái ở users/{uid}/private/zalo (máy chủ ghi, chủ tài khoản đọc)
   async zaloStatus() { try { return await callZalo(); } catch (e) { return { ready: false, reason: e.message }; } },
   watchZalo(userId, cb) { return onSnapshot(doc(fs, "users", userId, "private", "zalo"), snap => cb(snap.exists() ? snap.data() : {}), () => cb({})); },

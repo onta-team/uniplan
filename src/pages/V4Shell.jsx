@@ -10,6 +10,8 @@ import { todayStr, addDays } from "../lib/date.js";
 import { AccountMenu } from "../components/Layout.jsx";
 import { Avatar } from "../components/ui.jsx";
 import { useGroupPlan } from "../spaces/shared.jsx";
+import { pushSupported, isIOS, isStandalone, permission, enablePush, disablePush, testPush, thisDevice } from "../lib/webpush.js";
+import { wantsType } from "../lib/push.js";
 import "./v4shell.css";
 
 const PERSON = { u_anh: "Long", u_phuong: "Bình", u_dat: "An", u_lan: "Chi" };
@@ -50,12 +52,12 @@ export default function V4Shell() {
   // Bản chính: nhóm trong giao diện V4 = nhóm thật trên máy chủ (mã mời, thành viên, yêu cầu tham gia, nội dung nhóm)
   const clean = n => String(n || "").replace(/\(.*?\)/g, "").trim() || "Thành viên";
   const groups = DEMO ? [] : mine.map(p => ({
-    pid: p.id, name: p.name, code: p.inviteCode || "", lead: p.leaderId === user.id,
+    pid: p.id, name: p.name, code: p.inviteCode || "", lead: p.leaderId === user.id, leaderName: clean(p.members?.[p.leaderId]?.name),
     members: Object.values(p.members || {}).filter(m => m.role !== "teacher").map(m => clean(m.name)),
     requests: (joinRequests?.[p.id] || []).filter(r => r.role !== "teacher").map(r => ({ uid: r.uid, name: clean(r.name), at: r.at || "" }))
   }));
   const groupsKey = JSON.stringify(groups);
-  const states = useRef({}), made = useRef({});
+  const states = useRef({}), made = useRef({}), prefsRef = useRef(null);
   const now = useRef({});
   now.current = { person, role, user, projects, joinRequests, actions, backend, groups };
 
@@ -81,6 +83,16 @@ export default function V4Shell() {
     const offs = pidsKey.split(",").map(pid => backend.watchV4(pid, d => { states.current[pid] = d; send({ v4state: { pid, none: !d, ...(d || {}) } }); }, () => {}));
     return () => offs.forEach(off => off && off());
   }, [pidsKey, backend]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Thông báo ngoài website (Web Push): trạng thái thiết bị + lựa chọn loại tin của tài khoản thật
+  const PUSH_KEYS = ["assigned", "due", "review", "urgent", "group"];
+  const pushState = () => {
+    const prefs = prefsRef.current || {}, p = prefs.push || {};
+    return { supported: pushSupported(), ios: isIOS(), standalone: isStandalone(), permission: permission(), device: Boolean(thisDevice(user.id)), off: p.enabled === false, types: Object.fromEntries(PUSH_KEYS.map(k => [k, wantsType(prefs, k)])) };
+  };
+  useEffect(() => {
+    if (DEMO || !backend?.watchPreferences) return undefined;
+    return backend.watchPreferences(user.id, p => { prefsRef.current = p; send({ pushState: pushState() }); });
+  }, [backend, user.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { send({ role, name }); }, [role, name]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const p = PAGE[path]; if (p && p !== "home") send({ page: p }); }, [path]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -126,13 +138,35 @@ export default function V4Shell() {
       if (!c.backend?.aiPlanner) reply({ ok: false, code: "not_ready", error: "Bản này chưa có AI đọc đề. ONTA dùng bản thư viện." });
       else c.backend.aiPlanner({ input: m.aiPlan.input, consent: m.aiPlan.consent === true }).then(reply, () => reply({ ok: false, code: "network", error: "Không kết nối được máy chủ. ONTA dùng bản thư viện." }));
     }
+    if (m.push && typeof m.push === "object") pushCmd(m.push);
     if (typeof m.joinCode === "string" && /^[A-Z0-9]{4,10}$/i.test(m.joinCode.trim())) navigate(`/m/${m.joinCode.trim().toUpperCase()}`);
+  };
+
+  const pushCmd = async o => {
+    const c = now.current, uid = c.user.id, reply = (ok, text) => send({ pushResult: { ok, text }, pushState: pushState() });
+    const savePush = patch => c.backend.savePreferences(uid, { push: { ...(prefsRef.current?.push || {}), ...patch } });
+    try {
+      if (o.op === "status") return send({ pushState: pushState() });
+      if (o.op === "enable") { await enablePush(c.backend, uid); await savePush({ enabled: true }); return reply(true, "Đã bật thông báo trên thiết bị này. Bấm Gửi thử để kiểm tra."); }
+      if (o.op === "disable") { await disablePush(c.backend, uid, thisDevice(uid)); return reply(true, "Đã tắt thông báo trên thiết bị này."); }
+      if (o.op === "test") { const r = await testPush(c.backend); return reply(Boolean(r?.ok), r?.ok ? "Đã gửi thông báo thử. Nếu chưa thấy, kiểm tra cài đặt thông báo của điện thoại / trình duyệt." : r?.reason || "Chưa gửi được."); }
+      if (o.op === "types" && o.types && typeof o.types === "object") {
+        const patch = {};
+        for (const k of PUSH_KEYS) if (typeof o.types[k] === "boolean") patch[k] = o.types[k];
+        await savePush(patch); return reply(true, "Đã lưu lựa chọn.");
+      }
+      if (o.op === "events" && Array.isArray(o.events) && c.backend.pushV4) {
+        const pids = new Set(c.projects.map(p => p.id));
+        const ev = o.events.filter(e => e && pids.has(e.pid) && typeof e.to === "string" && typeof e.kind === "string" && typeof e.key === "string").slice(0, 20).map(e => ({ pid: e.pid, to: e.to.slice(0, 80), kind: e.kind.slice(0, 20), key: e.key.slice(0, 200) }));
+        if (ev.length) await c.backend.pushV4(ev);
+      }
+    } catch (e) { reply(false, e?.message || "Không thực hiện được."); }
   };
 
   const onLoad = () => {
     const page = PAGE[path];
     send({ role, name, theme: theme(), ...sizes(), ...(page ? { page } : {}) });
-    if (!DEMO) { send({ groups: now.current.groups }); for (const [pid, d] of Object.entries(states.current)) send({ v4state: { pid, none: !d, ...(d || {}) } }); }
+    if (!DEMO) { send({ groups: now.current.groups, pushState: pushState() }); for (const [pid, d] of Object.entries(states.current)) send({ v4state: { pid, none: !d, ...(d || {}) } }); }
     // Bấm vào khung thì đóng menu tài khoản đang mở
     try { frame.current.contentDocument.addEventListener("mousedown", () => document.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }))); } catch { /* bỏ qua */ }
   };

@@ -11,6 +11,7 @@ export const PUSH_TYPES = [
   { id: "due", label: "Công việc sắp đến hạn", sub: "Lúc 8:00 nếu bạn có việc trễ, sắp hạn chưa nộp", def: true },
   { id: "review", label: "Bàn giao và phê duyệt", sub: "Có bài chờ bạn duyệt, bài của bạn được duyệt / cần sửa, có đề nghị tiếp nhận việc, thành viên nhận phần", def: true },
   { id: "urgent", label: "Yêu cầu hỗ trợ khẩn cấp", sub: "Thành viên báo gặp khó khăn (Cứu tiến độ)", def: true },
+  { id: "group", label: "Quỹ nhóm, cuộc họp và cơ hội hỗ trợ", sub: "Lời mời làm thủ quỹ, đối soát góp quỹ, đấu thầu cứu tiến độ, lịch họp", def: true },
   { id: "digest", label: "Tổng hợp công việc hằng ngày", sub: "Nhóm trưởng: tóm tắt tình hình nhóm lúc 8:00", def: false }
 ];
 export const DAILY_CAP = 10;
@@ -88,6 +89,34 @@ export function eventFor({ ping, project, task, callerId }) {
   if (!isMember(project, ev.to)) return { skip: "Người nhận không còn trong nhóm" };
   if (ev.to === callerId) return { skip: "Không báo cho chính người thao tác" };
   return { ...base, ...ev };
+}
+
+// ---------- Thông báo từ giao diện V4 (không gian nhóm) ----------
+// Trình duyệt chỉ báo "có thông báo loại X cho người Y trong nhóm Z"; máy chủ tự dựng tiêu đề / nội dung chung,
+// không đưa nội dung bài làm hay số tiền ra màn hình khoá.
+export const V4_TYPES = {
+  task: { type: "assigned", title: "Bạn có nhiệm vụ cần xem", body: "Có việc mới hoặc sắp đến hạn" },
+  risk: { type: "due", title: "Nhắc cập nhật tiến độ", body: "Có yêu cầu cập nhật hoặc nhắc tiến độ" },
+  review: { type: "review", title: "Có cập nhật bài nộp / phản hồi", body: "Có bài nộp, nhận xét hoặc phản hồi mới" },
+  auction: { type: "urgent", title: "Có cơ hội hỗ trợ nhóm", body: "Nhóm đang cần người nhận việc" },
+  fund: { type: "group", title: "Quỹ nhóm cần bạn xem", body: "Có việc cần bạn xử lý ở Quỹ nhóm" },
+  meeting: { type: "group", title: "Lịch họp nhóm", body: "Có thay đổi về cuộc họp của nhóm" }
+};
+const v4Name = n => String(n || "").replace(/\(.*?\)/g, "").trim();
+/** ev: { to: tên thành viên trong V4, kind: một khoá của V4_TYPES, key: mã thông báo trong V4 }. */
+export function v4Event({ project, callerId, to, kind, key }) {
+  if (!project || project.dissolvedAt) return { skip: "Không có nhóm" };
+  if (!isMember(project, callerId)) return { skip: "Người gọi không thuộc nhóm" };
+  const t = V4_TYPES[kind];
+  if (!t) return { skip: "Loại sự kiện không hỗ trợ" };
+  const name = v4Name(to), k = String(key || "");
+  if (!name || !k || k.length > 200) return { skip: "Thiếu thông tin sự kiện" };
+  const ids = Object.entries(project.members || {}).filter(([, m]) => m?.role !== "teacher" && v4Name(m?.name) === name).map(([id]) => id);
+  if (ids.length !== 1) return { skip: ids.length ? "Trùng tên thành viên" : "Không tìm thấy người nhận" };
+  const uid = ids[0];
+  if (!isMember(project, uid)) return { skip: "Người nhận không còn trong nhóm" };
+  if (uid === callerId) return { skip: "Không báo cho chính người thao tác" };
+  return { to: uid, type: t.type, key: `v4:${project.id}:${k}`, tag: `onta-v4-${project.id}-${kind}`, title: t.title, body: `${t.body} · ${project.name}`, url: "/#/thong-bao" };
 }
 
 /** Có người xin vào nhóm (chế độ duyệt) → báo nhóm trưởng ngay để duyệt sớm; kèm phần họ chọn trên link mời. */
