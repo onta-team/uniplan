@@ -120,6 +120,12 @@ export default function V4Shell() {
       const p = proj(m.joinReq.pid), req = (c.joinRequests?.[m.joinReq.pid] || []).find(r => r.uid === m.joinReq.uid);
       if (p && req) (m.joinReq.yes ? c.actions.approveJoin(p, req) : c.actions.rejectJoin(p, req)).catch(() => {});
     }
+    // AI Planner: khung V4 nhờ máy chủ đọc đề (Gemini). Kết quả trả lại cho khung, kể cả khi lỗi.
+    if (m.aiPlan && Number.isInteger(m.aiPlan.id) && m.aiPlan.input && typeof m.aiPlan.input === "object") {
+      const id = m.aiPlan.id, reply = o => { try { win()?.ontaAiResult?.({ id, ...o }); } catch { /* khung đã đóng */ } };
+      if (!c.backend?.aiPlanner) reply({ ok: false, code: "not_ready", error: "Bản này chưa có AI đọc đề. ONTA dùng bản thư viện." });
+      else c.backend.aiPlanner({ input: m.aiPlan.input, consent: m.aiPlan.consent === true }).then(reply, () => reply({ ok: false, code: "network", error: "Không kết nối được máy chủ. ONTA dùng bản thư viện." }));
+    }
     if (typeof m.joinCode === "string" && /^[A-Z0-9]{4,10}$/i.test(m.joinCode.trim())) navigate(`/m/${m.joinCode.trim().toUpperCase()}`);
   };
 

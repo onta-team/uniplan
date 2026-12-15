@@ -219,6 +219,15 @@ export const backend = {
     return body;
   },
 
+  /** AI Planner: gửi đề tài lên máy chủ đọc bằng Gemini. Không ném lỗi: luôn trả { ok, code, error, ... }. */
+  async aiPlanner(body) {
+    const token = await auth.currentUser?.getIdToken();
+    const r = await fetch("/api/ai-planner", { method: "POST", headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body) });
+    let j = {};
+    try { j = await r.json(); } catch { /* không phải JSON (ví dụ hết thời gian) */ }
+    return r.ok ? j : { ok: false, code: j.code || (r.status === 504 ? "timeout" : "ai_unavailable"), error: j.error || "AI chưa đọc được đề lúc này. ONTA dùng bản thư viện." };
+  },
+
   async resetPassword(email) {
     // Đặt lại xong, nút "Tiếp tục" trong trang của Firebase đưa người dùng về trang đăng nhập ONTA
     await guard(sendPasswordResetEmail(auth, email.trim(), { url: `${window.location.origin}/#/auth/education?tab=signin` }));
