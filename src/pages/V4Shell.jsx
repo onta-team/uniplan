@@ -9,7 +9,8 @@ import { roleOf } from "../lib/task.js";
 import { todayStr, addDays } from "../lib/date.js";
 import { AccountMenu } from "../components/Layout.jsx";
 import { Avatar } from "../components/ui.jsx";
-import { useGroupPlan } from "../spaces/shared.jsx";
+import { useGroupPlan, usePersonalSub } from "../spaces/shared.jsx";
+import { billingWorkspaceId, combinePlans } from "../lib/plans.js";
 import { pushSupported, isIOS, isStandalone, permission, enablePush, disablePush, testPush, thisDevice } from "../lib/webpush.js";
 import { wantsType } from "../lib/push.js";
 import "./v4shell.css";
@@ -51,8 +52,17 @@ export default function V4Shell() {
   const tier = useGroupPlan("project", planPid)?.tier || "free";
   // Bản chính: nhóm trong giao diện V4 = nhóm thật trên máy chủ (mã mời, thành viên, yêu cầu tham gia, nội dung nhóm)
   const clean = n => String(n || "").replace(/\(.*?\)/g, "").trim() || "Thành viên";
+  // Gói của từng nhóm: Pro của nhóm (gồm Plus) > Plus cá nhân > Free. Nhóm nào đã mua thì mới mở Plus / Pro của nhóm đó.
+  const personal = usePersonalSub();
+  const [groupSubs, setGroupSubs] = useState({});
+  const subsKey = DEMO ? "" : mine.map(p => p.id).sort().join(",");
+  useEffect(() => {
+    if (DEMO || !backend?.watchGroupPlan || !subsKey) return undefined;
+    const offs = subsKey.split(",").map(pid => backend.watchGroupPlan(billingWorkspaceId("project", pid), sub => setGroupSubs(m => ({ ...m, [pid]: sub }))));
+    return () => offs.forEach(off => off && off());
+  }, [subsKey, backend]);
   const groups = DEMO ? [] : mine.map(p => ({
-    pid: p.id, name: p.name, code: p.inviteCode || "", lead: p.leaderId === user.id, leaderName: clean(p.members?.[p.leaderId]?.name),
+    pid: p.id, name: p.name, code: p.inviteCode || "", lead: p.leaderId === user.id, leaderName: clean(p.members?.[p.leaderId]?.name), tier: combinePlans(groupSubs[p.id], personal).tier,
     members: Object.values(p.members || {}).filter(m => m.role !== "teacher").map(m => clean(m.name)),
     requests: (joinRequests?.[p.id] || []).filter(r => r.role !== "teacher").map(r => ({ uid: r.uid, name: clean(r.name), at: r.at || "" }))
   }));
