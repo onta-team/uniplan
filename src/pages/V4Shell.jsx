@@ -149,6 +149,18 @@ export default function V4Shell() {
       else c.backend.aiPlanner({ input: m.aiPlan.input, consent: m.aiPlan.consent === true }).then(reply, () => reply({ ok: false, code: "network", error: "Không kết nối được máy chủ. ONTA dùng bản thư viện." }));
     }
     if (m.push && typeof m.push === "object") pushCmd(m.push);
+    // Quản lý nhóm V26: rời nhóm (thành viên) và chuyển quyền (nhóm trưởng, sau khi người nhận đã đồng ý trong nhóm)
+    if (m.leave && typeof m.leave.pid === "string") {
+      const p = proj(m.leave.pid);
+      if (p && p.leaderId !== c.user.id) c.actions.leaveProject(p).catch(() => {});
+    }
+    if (m.transferLead && typeof m.transferLead.pid === "string" && typeof m.transferLead.name === "string") {
+      const p = proj(m.transferLead.pid);
+      if (p && p.leaderId === c.user.id) {
+        const hits = Object.entries(p.members || {}).filter(([uid, x]) => uid !== c.user.id && x.role === "member" && clean(x.name) === m.transferLead.name);
+        if (hits.length === 1) c.actions.transferLeader(p, hits[0][0]).catch(() => {});
+      }
+    }
     if (typeof m.joinCode === "string" && /^[A-Z0-9]{4,10}$/i.test(m.joinCode.trim())) navigate(`/m/${m.joinCode.trim().toUpperCase()}`);
   };
 
