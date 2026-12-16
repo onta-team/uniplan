@@ -16,6 +16,7 @@ import { expiredGroups } from "../src/lib/dissolve.js";
 import { OWNER_UIDS } from "../src/lib/plans.js";
 import { dailyMemberPush, dailyLeaderPush } from "../src/lib/push.js";
 import { pushReady, pushTo } from "./_pushsend.js";
+import { v4DailyAll } from "../src/lib/v4Nudge.js";
 
 const REQUIRED = ["FIREBASE_SERVICE_ACCOUNT", "GMAIL_USER", "GMAIL_APP_PASSWORD"];
 const MAX_EMAILS = 200;
@@ -83,7 +84,12 @@ async function loadData(db) {
     tasksByProject[p.id] = s.docs.map(d => ({ id: d.id, ...d.data() }));
   }));
   const users = Object.fromEntries(userSnap.docs.map(d => [d.id, d.data()]));
-  return { projects, tasksByProject, users };
+  // Nội dung nhóm của giao diện V4 (nhiệm vụ, hồ sơ cứu, quỹ) – projects/{pid}/v4/state
+  const v4 = (await Promise.all(projects.map(async p => {
+    const s = await db.collection("projects").doc(p.id).collection("v4").doc("state").get().catch(() => null);
+    return s?.exists ? { project: p, state: s.data() } : null;
+  }))).filter(Boolean);
+  return { projects, tasksByProject, users, v4 };
 }
 
 // Claude viết 2–3 câu mở đầu dựa đúng trên dữ kiện; lỗi / từ chối → dùng câu mẫu.
@@ -275,11 +281,21 @@ async function dailyPush(db, data, today, appUrl) {
   const on = uid => data.users[uid]?.preferences?.push?.enabled === true;
   const plan = planDailyEmails({ ...data, projects: data.projects.filter(p => !p.dissolvedAt), today, appUrl, everyone: true });
   const out = { members: new Set(), leaders: new Set(), sent: 0 };
-  for (const m of plan.members.filter(x => on(x.uid))) {
-    const ev = dailyMemberPush(m.items, today);
+  // Gộp việc từ giao diện V4: mỗi người vẫn chỉ nhận 1 thông báo 8:00 cho tất cả việc
+  const v4 = v4DailyAll((data.v4 || []).filter(x => !x.project.dissolvedAt), today);
+  const byUid = new Map(plan.members.map(m => [m.uid, [...m.items]]));
+  for (const [uid, items] of v4.members) byUid.set(uid, [...(byUid.get(uid) || []), ...items]);
+  for (const [uid, items] of [...byUid].filter(([uid]) => on(uid) && data.users[uid])) {
+    const ev = dailyMemberPush(items, today);
+    const m = { uid };
     if (ev && (await pushTo(db, fv, { ...ev, to: m.uid }, data.users[m.uid].preferences)).ok) { out.members.add(m.uid); out.sent++; }
   }
   const note = g => [g.overdue ? `${g.overdue} việc trễ` : "", g.waitingReview ? `${g.waitingReview} bài chờ duyệt` : "", g.onTrack ? "" : "dự kiến trễ hạn"].filter(Boolean).join(", ");
+  // Nhóm trưởng / thủ quỹ trong V4: bài chờ duyệt, việc trễ, hồ sơ cứu, khoản góp quỹ chờ đối soát
+  for (const [uid, groups] of [...v4.leaders].filter(([uid]) => on(uid) && data.users[uid])) {
+    const ev = { type: "review", key: `v4lead:${today}`, tag: `onta-v4lead-${today}`, title: "Nhóm cần bạn xử lý hôm nay", body: groups.slice(0, 3).map(g => `${g.name}: ${g.note}`).join(" · ") + (groups.length > 3 ? ` (+${groups.length - 3} nhóm)` : ""), url: "/#/thong-bao" };
+    if ((await pushTo(db, fv, { ...ev, to: uid }, data.users[uid].preferences)).ok) { out.leaders.add(uid); out.sent++; }
+  }
   for (const l of plan.leaders.filter(x => on(x.uid))) {
     const ev = dailyLeaderPush(l.groups.map(g => ({ name: g.projectName, note: note(g) })), today);
     if (ev && (await pushTo(db, fv, { ...ev, to: l.uid }, data.users[l.uid].preferences)).ok) { out.leaders.add(l.uid); out.sent++; }
