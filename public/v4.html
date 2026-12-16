@@ -4002,7 +4002,7 @@ function oxRestore(id){let a=oxTrash(),x=a.find(y=>y.id===id);if(!x||!(lead()||x
  if(x.kind==='task'){let t=pgTasks(x.g)[x.idx];if(t)delete t.deleted}else if(x.kind==='doc')groupDocs().push(x.data);else s.meetings.push(x.data);
  s.trash=a.filter(y=>y!==x);say('Đã khôi phục “'+x.name+'”.')}
 function oxPurge(id){let x=oxTrash().find(y=>y.id===id);if(!lead()||!x||!confirm('Xoá vĩnh viễn “'+x.name+'”? Không khôi phục được.'))return;s.trash=s.trash.filter(y=>y!==x);say('Đã xoá vĩnh viễn.')}
-const oxOldSections=paperSections;paperSections=function(){let a=oxOldSections(),b=a.filter(x=>!paperTask(x)?.deleted);return b.length?b:a};
+const oxOldSections=paperSections;paperSections=function(){let a=oxOldSections(),b=a.filter(x=>!paperTask(x)?.deleted);return b.length&&b.length<a.length?b:a};
 
 // ---------- Giải tán nhóm: giữ 7 ngày ----------
 function oxDissolved(){s.dissolved=(s.dissolved||[]).filter(x=>Date.now()-Date.parse(x.at)<OX_DISSOLVE_DAYS*OX_DAY);return s.dissolved}
@@ -4337,6 +4337,8 @@ h8Plan=function(g,v){let t=rTierOf(g);if(v&&t==='free'){render();return oxPricin
 const rO10=o10WorkPanel;o10WorkPanel=function(){if(lead()&&!proEnabled(oaUI.g))return oaUI.tab==='decision'?`<div class="oa-output"><h3>Điều phối nâng cao ${o10Mark()}</h3><p class="muted">Ảnh hưởng dây chuyền và đề nghị hỗ trợ một phần dành cho nhóm dùng gói Pro.</p>${btn('Nâng cấp Pro','oxPricing()')}</div>`:'';return rO10()};
 const rD11=d11Page;d11Page=function(k='all',group='all'){if(k==='brief'&&!groupList.some(g=>proEnabled(g.id)))return oxPricing();return rD11(k,group)};
 const rRenderMain=render;render=function(){rBind();let r=rRenderMain.apply(this,arguments);try{rTexts()}catch(e){}return r};
+// Nơi làm việc: việc nào trong nhóm cũng có phần bài tương ứng (kể cả việc giao trước khi mở Nơi làm việc)
+const rWs=workspacePage;workspacePage=function(){let w=work();if(w.sections){pgTasks(activeGroup).forEach((t,i)=>{if(t&&!t.deleted&&!w.sections.some(x=>x.taskIndex===i)){let id='task-'+i;while(w.sections.some(x=>x.id===id))id+='b';w.sections.push({id,taskIndex:i,title:t.name,html:'',versions:[]})}})}return rWs()};
 
 // ===== Bản chính: VietQR thật cho Quỹ nhóm (chuẩn EMVCo / NAPAS 247, quét bằng mọi app ngân hàng) =====
 const FR_BANKS=[['Vietcombank','970436'],['VietinBank','970415'],['BIDV','970418'],['Agribank','970405'],['Techcombank','970407'],['MB Bank','970422'],['ACB','970416'],['VPBank','970432'],['TPBank','970423'],['Sacombank','970403'],['VIB','970441'],['HDBank','970437'],['SHB','970443'],['OCB','970448'],['MSB','970426'],['SeABank','970440'],['LPBank','970449'],['Eximbank','970431'],['Nam A Bank','970428'],['Bac A Bank','970409']];
