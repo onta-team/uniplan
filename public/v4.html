@@ -263,6 +263,9 @@ html[data-theme=dark] .ox-home .hd-task,html[data-theme=dark] .ox-home .hd-notic
 .v36-task .review{color:#9a711c}.v36-task .done{color:#1d7a54}.v36-task .normal{color:#1f64ad}
 [data-theme=dark] .p35-card.plus .p35-cta,[data-theme=dark] .p35-card.pro .p35-cta{color:#14202b!important}.p35-cta:disabled{opacity:.55;cursor:not-allowed}.p35-card h2 .tag{vertical-align:middle;letter-spacing:0}
 .tp-table{min-width:940px}
+
+/* Thành viên không có cột phải: phần chính chiếm cả hàng */
+.h6-body.hm-noside{grid-template-columns:1fr}
 /* Trang Giảng viên trong nhóm */
 .ed{max-width:860px}.ed h2{font-size:17px;margin:0 0 6px}.ed h4{font-size:13.5px;margin:16px 0 5px}.ed p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.ed .card{margin-bottom:12px}.ed .card.empty{display:grid;justify-items:center;gap:8px;text-align:center}.ed .card.empty p{max-width:48ch}
 .ed-n{display:inline-block;min-width:18px;margin-left:auto;padding:1px 6px;color:#fff;background:#bd5145;border-radius:99px;font-size:10.5px;font-style:normal;font-weight:700;line-height:1.5;text-align:center}.tab .ed-n{margin-left:6px}
@@ -4882,7 +4885,8 @@ let rs=q('.v36-panel>.v36-head .v36-switch');if(rs){if(!mixed)rs.remove();else [
 let sw=q('.v36-sub .v36-switch');if(sw)sw.innerHTML=`<button onclick="s.drawer='createGroup';render()">+ Tạo nhóm</button>`;
 let x=v36UI.group!==null&&all.find(x=>x.g.id===v36UI.group),d=q('#v36-detail');if(x&&d)d.innerHTML=hmGroup(x);
 if(!x&&d)d.querySelectorAll('.v36-task small').forEach(e=>{e.textContent=e.textContent.replace(/Hạn (\S+)$/,(m,v)=>hmWhen({date:v==='—'?'':v}))});
-let side=q('.h6-side');if(side)side.innerHTML=(leads?hmMine(all):'')+hmNews();
+// Bỏ khung "Thông báo mới" ở Trang chủ: đã có chuông và trang Thông báo
+let side=q('.h6-side');if(side){if(leads)side.innerHTML=hmMine(all);else{side.parentElement?.classList.add('hm-noside');side.remove()}}
 let t=q('.h6-mainpanel h2');if(t?.firstChild)t.firstChild.textContent=leads?'Nhóm bạn quản lý · cần xử lý ':'Việc của bạn theo môn ';
 return box.innerHTML};
 
