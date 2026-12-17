@@ -25,9 +25,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: npm
@@ -38,24 +38,36 @@ jobs:
       - name: Đồng bộ cấu hình Capacitor vào dự án Android
         run: npx cap sync android
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
           cache: gradle
 
-      - uses: android-actions/setup-android@v3
+      - name: Chấp nhận giấy phép Android SDK (SDK có sẵn trên máy GitHub)
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
 
       - name: Build APK
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --stacktrace
+          set -o pipefail
+          ./gradlew assembleDebug --no-daemon 2>&1 | tee ../build.log
+
+      - name: Ghi lỗi build ra phần ghi chú (đọc được công khai)
+        if: failure()
+        run: |
+          [ -f build.log ] || exit 0
+          msg=$(grep -E "FAILURE|What went wrong|error:|Error|> " build.log | tail -25 | sed ":a;N;$!ba;s/%/%25/g;s/
+/%0A/g")
+          echo "::error title=Build APK lỗi::$msg"
 
       - name: Đổi tên file
         run: cp android/app/build/outputs/apk/debug/app-debug.apk ONTA.apk
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: ONTA-android
           path: ONTA.apk
