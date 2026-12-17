@@ -13,11 +13,14 @@ import { useGroupPlan, usePersonalSub } from "../spaces/shared.jsx";
 import { billingWorkspaceId, combinePlans } from "../lib/plans.js";
 import { pushSupported, isIOS, isStandalone, permission, enablePush, disablePush, testPush, thisDevice } from "../lib/webpush.js";
 import { wantsType } from "../lib/push.js";
+import { useFlag } from "../lib/useSite.js";
+import { isPaymentEnabled } from "../services/config.js";
+import { track as jt } from "../lib/tracker.js";
 import "./v4shell.css";
 
 const PERSON = { u_anh: "Long", u_phuong: "Bình", u_dat: "An", u_lan: "Chi" };
 const ACCOUNT = { Long: "u_anh", "Bình": "u_phuong", An: "u_dat", Chi: "u_lan" };
-const PAGE = { "/": "home", "/app/education": "home", "/tasks": "mine", "/calendar": "calendar", "/thong-bao": "notifications", "/study": "studyGpa", "/docs": "workspace" };
+const PAGE = { "/": "home", "/app/education": "home", "/tasks": "mine", "/calendar": "calendar", "/thong-bao": "notifications", "/study": "studyGpa", "/docs": "workspace", "/bang-gia": "plans" };
 const DEMO = Boolean(import.meta.env.VITE_V4_DEMO);
 const VIEW = id => `onta_v4_view_${id}`;
 
@@ -67,6 +70,9 @@ export default function V4Shell() {
     requests: (joinRequests?.[p.id] || []).filter(r => r.role !== "teacher").map(r => ({ uid: r.uid, name: clean(r.name), at: r.at || "" }))
   }));
   const groupsKey = JSON.stringify(groups);
+  // Trang "Các gói ONTA" trong khung: cho mua khi thanh toán đang mở (cùng điều kiện với trang thanh toán)
+  const checkoutOn = useFlag("checkout");
+  const canBuy = (isPaymentEnabled || backend?.mode === "demo") && checkoutOn;
   const states = useRef({}), made = useRef({}), prefsRef = useRef(null);
   const now = useRef({});
   now.current = { person, role, user, projects, joinRequests, actions, backend, groups };
@@ -84,7 +90,8 @@ export default function V4Shell() {
   const theme = () => document.documentElement.dataset.theme || "light";
   const sizes = () => ({ meW: Math.ceil(me.current?.offsetWidth || 60), sideH: Math.ceil(side.current?.offsetHeight || 0) });
 
-  window.__ontaV4 = { role, name, me: myName, uid: user.id, tier };
+  window.__ontaV4 = { role, name, me: myName, uid: user.id, tier, canBuy };
+  useEffect(() => { send({ canBuy }); }, [canBuy]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!DEMO) send({ tier }); }, [tier]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!DEMO) send({ groups }); }, [groupsKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const pidsKey = DEMO ? "" : mine.map(p => p.id).sort().join(",");
@@ -104,14 +111,21 @@ export default function V4Shell() {
     return backend.watchPreferences(user.id, p => { prefsRef.current = p; send({ pushState: pushState() }); });
   }, [backend, user.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { send({ role, name }); }, [role, name]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { const p = PAGE[path]; if (p && p !== "home") send({ page: p }); }, [path]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Mở trang theo đường dẫn. Riêng Bảng giá: mở xong trả đường dẫn về trang chính để lần sau bấm "Nâng cấp" vẫn mở lại được.
+  const loaded = useRef(false);
+  const openPlans = () => { jt("pricing_view"); navigate("/", { replace: true }); };
+  useEffect(() => {
+    const p = PAGE[path];
+    if (p && p !== "home") send({ page: p });
+    if (p === "plans" && loaded.current) openPlans();
+  }, [path]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const onMsg = e => {
       if (e.origin !== window.location.origin || e.source !== win() || !e.data?.onta) return;
       const m = e.data.onta;
       if ("drawer" in m) setDrawer(m.drawer);
       if (m.person) choose(m.person);
-      if (typeof m.go === "string" && m.go.startsWith("/")) navigate(m.go);
+      if (typeof m.go === "string" && m.go.startsWith("/")) { if (m.go.startsWith("/thanh-toan?tier=")) jt("plan_pick", { meta: m.go.slice(17) }); navigate(m.go); }
       if (!DEMO) bridge(m);
     };
     const onKey = e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); win()?.focus(); win()?.ontaSearch?.(); } };
@@ -190,7 +204,9 @@ export default function V4Shell() {
 
   const onLoad = () => {
     const page = PAGE[path];
-    send({ role, name, theme: theme(), ...sizes(), ...(page ? { page } : {}) });
+    send({ role, name, canBuy, theme: theme(), ...sizes(), ...(page ? { page } : {}) });
+    loaded.current = true;
+    if (page === "plans") openPlans();
     if (!DEMO) { send({ groups: now.current.groups, pushState: pushState() }); for (const [pid, d] of Object.entries(states.current)) send({ v4state: { pid, none: !d, ...(d || {}) } }); }
     // Bấm vào khung thì đóng menu tài khoản đang mở
     try { frame.current.contentDocument.addEventListener("mousedown", () => document.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }))); } catch { /* bỏ qua */ }

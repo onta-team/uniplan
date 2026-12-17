@@ -310,7 +310,7 @@ export function AccountMenu({ v4 = null }) {
           {mode === "demo" && <button onClick={() => { if (!window.confirm("Khôi phục dữ liệu mẫu? Mọi thay đổi trong bản demo sẽ bị xoá và ngày tháng được tính lại theo hôm nay.")) return; setMenu(false); actions.resetDemo().then(() => navigate("/auth/education")); }}><span className="e-ic acc">↺</span><span>Khôi phục dữ liệu mẫu<small>Làm mới ngày tháng theo hôm nay</small></span></button>}
           <button onClick={() => { setMenu(false); navigate("/account"); }}><span className="e-ic acc">⚙️</span><span>Cài đặt tài khoản</span></button>
           <button onClick={toggleTheme}><span className="e-ic acc">{theme === "dark" ? "☀" : "☾"}</span><span>{theme === "dark" ? "Chế độ sáng" : "Chế độ tối"}</span></button>
-          <button onClick={() => { setMenu(false); navigate("/bang-gia"); }}><span className="e-ic acc">💎</span><span>Bảng giá</span></button>
+          <button onClick={() => { setMenu(false); navigate("/bang-gia"); }}><span className="e-ic acc">💎</span><span>Các gói ONTA</span></button>
           <button onClick={() => { setMenu(false); navigate("/account?focus=tx"); }}><span className="e-ic acc">🧾</span><span>Lịch sử giao dịch</span></button>
           {showAdmin && <button onClick={() => { setMenu(false); navigate("/admin"); }}><span className="e-ic acc">🛡️</span><span>Trang quản trị</span></button>}
           <button onClick={() => { setMenu(false); actions.signOut(); navigate("/"); }}><span className="e-ic">⎋</span><span>Đăng xuất</span></button>

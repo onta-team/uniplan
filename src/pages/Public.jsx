@@ -11,7 +11,8 @@ import heroStudy from "../assets/illustrations/hero-study.jpg";
 import { navigate, useRoute } from "../lib/router.js";
 import { copyText } from "../lib/utils.js";
 import { SPACES, SPACE_IDS, setSpace, getSpace } from "../lib/spaces.js";
-import { TIERS, publicFeatures, STATUS_LABEL, formatVnd } from "../lib/plans.js";
+import { TIERS, formatVnd } from "../lib/plans.js";
+import { PLAN_FREE, PLAN_MEMBER, PLAN_LEADER, PLAN_PRO, PLAN_NOTE } from "../lib/planContent.js";
 import { useCms, useSiteConfig, useFlag, useSpaceOpen, useSignupState } from "../lib/useSite.js";
 import { faqFor } from "../lib/cms.js";
 
@@ -369,19 +370,6 @@ export function AuthPage({ space }) {
    Nội dung chỉ ghi đúng những gì dùng được hôm nay (chạy bằng quy tắc, chưa phải AI); phần cần AI ghi riêng. */
 // Câu hỏi bảng giá: quản lý trong Admin → FAQ (danh mục Bảng giá); mặc định ở src/lib/cms.js.
 
-function StatusChip({ status }) {
-  return <span className={`pr-chip s-${status}`}>{STATUS_LABEL[status]}</span>;
-}
-const BULLET_TAG = { now: "Có ngay", soon: "Đang làm", ai: "Khi có AI" };
-function FeatureBox({ f }) {
-  return (
-    <div className={`pr-feat s-${f.status}`}>
-      <div className="pr-feat-h"><b>{f.name}</b><StatusChip status={f.status} /></div>
-      {f.what && <p className="pz-what">{f.what}</p>}
-      <ul>{f.bullets.map(([x, k]) => <li key={x} className={`k-${k}`}><span>{x}</span><em>{BULLET_TAG[k]}</em></li>)}</ul>
-    </div>
-  );
-}
 
 const PZ_ICON = {
   group: "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-6 9c0-3 3-5 6-5s6 2 6 5M16 5a3 3 0 0 1 0 6m2 9c0-2-1-4-3-5",
@@ -402,28 +390,15 @@ const PZ_ICON = {
 const PzIc = ({ n, size = 20 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={PZ_ICON[n]} /></svg>;
 
 const CARDS = [
-  { id: "free", badge: "★ Miễn phí", lead: "Giữ nhóm đi đúng tiến độ.",
-    checks: ["Phân công công việc & người phụ trách", "Theo dõi tiến độ, cảnh báo sớm có minh chứng", "Báo khó khăn, hồ sơ cứu tiến độ (Rescue)", "Bàn giao có xác nhận, duyệt và yêu cầu sửa", "Ghi nhận minh chứng và nhật ký đóng góp"],
-    fit: "Nhóm cần quản lý bài tập, deadline và trách nhiệm của mỗi người." },
-  { id: "plus", badge: "Hỗ trợ làm bài", lead: "Bàn làm bài thông minh – không biết bắt đầu từ đâu? ONTA hỗ trợ từng bước.",
-    checks: ["Gợi ý dàn ý theo đề tài và loại phần", "Lưu nguồn, chèn trích dẫn APA", "Khung bản nháp chỉ từ nguồn bạn đã lưu", "Tự kiểm tra 6 tiêu chí trước khi gửi duyệt", "Bị kẹt: kế hoạch làm tiếp từng ngày (Rescue Assist)"],
-    fit: "Thành viên được giao phần khó, chưa biết bắt đầu, cần dàn ý và nguồn để viết." },
-  { id: "pro", badge: "Cho đồ án nhóm", lead: "Hoàn thiện bài nhóm – từ những phần việc riêng lẻ đến bản nộp cuối cùng.",
-    checks: ["Đối chiếu bài với yêu cầu đề bài và rubric", "Phát hiện phần còn thiếu, giao việc bổ sung đúng người", "Đề xuất người nhận bàn giao khi có người bỏ dở", "Cứu nhiều phần cùng lúc (Rescue Mission)", "Kiểm tra sẵn sàng nộp, xuất Word từ phần đã duyệt"],
-    fit: "Nhóm trưởng cần kiểm soát yêu cầu, xử lý phần bỏ dở và chuẩn bị bản nộp cuối." }
+  { id: "free", badge: "★ Miễn phí", lead: "Quản lý công việc, giữ nhóm đi đúng tiến độ.", checks: PLAN_FREE, fit: "Bạn cần tổ chức bài tập, deadline và trách nhiệm của từng thành viên." },
+  { id: "plus", badge: "Hỗ trợ cá nhân", lead: "Giúp thành viên làm bài và nhóm trưởng giảm công sức điều phối.", checks: [...PLAN_MEMBER, ...PLAN_LEADER], fit: "Bạn cần biết cách làm bài hoặc muốn giảm thời gian kiểm tra, nhắc việc." },
+  { id: "pro", badge: "Cho cả nhóm", lead: "Từ yêu cầu đề bài đến bản báo cáo hoàn chỉnh.", checks: ["Toàn bộ Plus cho cả nhóm", ...PLAN_PRO.map(([t, d]) => `${t}: ${d}`)], fit: "Nhóm thực hiện tiểu luận, báo cáo hoặc đồ án cần lập kế hoạch và hoàn thiện bài nộp." }
 ];
-
-// Bảng so sánh: [nhóm, [tên, gói thấp nhất có]]
 const COMPARE = [
-  ["folder", "Quản lý nhóm & tiến độ", [
-    ["Tạo nhóm và mời thành viên", "free"], ["Phân công công việc & người phụ trách", "free"], ["Theo dõi tiến độ, cảnh báo sớm có minh chứng", "free"],
-    ["Báo khó khăn, hồ sơ cứu tiến độ có hạn phản hồi", "free"], ["Bàn giao có xác nhận, duyệt và yêu cầu sửa", "free"], ["Nhật ký đóng góp có minh chứng, xuất báo cáo Word", "free"]]],
-  ["book", "Hỗ trợ làm bài (Bàn làm bài)", [
-    ["Gợi ý dàn ý theo đề tài và chia nhỏ phần bài", "plus"], ["Lưu nguồn tài liệu, chèn trích dẫn APA", "plus"], ["Khung bản nháp ghép từ nguồn đã lưu – không bịa nguồn", "plus"],
-    ["Tự kiểm tra trước khi gửi duyệt (độ dài, chỗ trống, dàn ý, trích dẫn, câu dài)", "plus"], ["Bị kẹt: kế hoạch làm tiếp từng ngày (Rescue Assist)", "plus"], ["Ôn thi cả nhóm, rà lỗi trình bày, thư viện tài liệu nhóm", "plus"]]],
-  ["trophy", "Hoàn thiện & nộp bài nhóm", [
-    ["Đối chiếu yêu cầu đề bài và rubric", "pro"], ["Phát hiện phần còn thiếu, giao việc bổ sung đúng người", "pro"], ["Đề xuất người nhận bàn giao, tự điền hồ sơ bàn giao", "pro"],
-    ["Cứu nhiều phần cùng lúc (Rescue Mission)", "pro"], ["Góp ý của giảng viên thành việc sửa cho đúng người", "pro"], ["Kiểm tra sẵn sàng nộp, xuất Word từ nội dung đã duyệt", "pro"]]]
+  ["folder", "Nền tảng quản lý nhóm", PLAN_FREE.map(x => [x, "free"])],
+  ["book", "Trợ thủ thành viên", PLAN_MEMBER.map(x => [x, "plus"])],
+  ["group", "Trợ thủ nhóm trưởng", PLAN_LEADER.map(x => [x, "plus"])],
+  ["trophy", "Hoàn thiện bài nhóm", PLAN_PRO.map(([t]) => [t, "pro"])]
 ];
 const RANK = { free: 0, plus: 1, pro: 2 };
 
@@ -435,7 +410,6 @@ export function PricingPage() {
   const pc = useCms("pricing");
   const ICONS = ["group", "card", "spark", "cal", "shield"];
   const PRICING_FAQ = faqFor(useCms("faq"), "pricing").map((x, i) => [ICONS[i % ICONS.length], x.q, x.a]);
-  const feats = publicFeatures();
   const [open, setOpen] = useState(0);
   const [allFaq, setAllFaq] = useState(false);
   const scrollTo = id => () => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -482,7 +456,7 @@ export function PricingPage() {
             );
           })}
         </div>
-        <p className="pz-note">{pc.note || "Mọi mục trong thẻ đều dùng được hôm nay, chạy bằng quy tắc trên dữ liệu nhóm bạn nhập (chưa phải AI)."}</p>
+        <p className="pz-note">{pc.note || PLAN_NOTE}</p>
       </section>
 
       <section className="pg-wrap pz-pick">
@@ -510,11 +484,6 @@ export function PricingPage() {
             </tbody>
           </table>
         </div>
-        <details className="pz-more">
-          <summary>Xem chi tiết và trạng thái từng tính năng trả phí ({feats.length})</summary>
-          <p className="pz-what">“Có ngay” = dùng được hôm nay. “Khi có AI” = chưa dùng được, sẽ có khi ONTA tích hợp AI.</p>
-          <div className="pz-more-g">{feats.map(f => <div key={f.id}><small className={`pz-badge ${f.tier}`}>{TIERS[f.tier].name}</small><FeatureBox f={f} /></div>)}</div>
-        </details>
       </section>
 
       <section className="pg-wrap pz-faq" id="pz-faq">

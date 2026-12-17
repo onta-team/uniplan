@@ -226,7 +226,6 @@ export default function App() {
   if (path === "/app/work") return (<><WorkApp /><Toast /></>);
   if (path === "/app/family") return (<><FamilyApp /><Toast /></>);
   if (path === "/admin") return (<><AdminPage /><Toast /></>);
-  if (path === "/bang-gia") return (<><PricingPage /><Toast /></>);
   if (path === "/demo") return (<><DemoGuide /><Toast /></>);
   if (path === "/chinh-sach-bao-mat") return (<><PrivacyPage /><Toast /></>);
   if (path === "/dieu-khoan") return (<><TermsPage /><Toast /></>);
@@ -237,6 +236,8 @@ export default function App() {
   if (path === "/thanh-toan") return (<><CheckoutPage query={query} /><Toast /></>);
 
   const teacherOnly = projects.length > 0 && projects.every(p => p.members?.[user.id]?.role === "teacher");
+  // Bảng giá khi đã đăng nhập: cùng một trang "Các gói ONTA" trong app (Work / Family và giảng viên dùng trang công khai)
+  if (path === "/bang-gia" && (teacherOnly || getSpace() !== "education")) return (<><PricingPage /><Toast /></>);
   if (!teacherOnly) return (<><Suspense fallback={<Splash />}><V4Shell /></Suspense><ModalHost /><Toast /></>);
 
   const page = resolve(path, user);
