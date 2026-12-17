@@ -2,6 +2,7 @@
 // Có cùng giao diện (API) với backend-firebase.js nên giao diện React không cần biết đang dùng loại nào.
 // Mẹo: mở 2 tab, đăng nhập 2 tài khoản khác nhau – dữ liệu tự đồng bộ giữa các tab.
 import { buildSeed, buildDemoBilling, DEMO_USERS } from "./seed.js";
+import { v4Next } from "../lib/v4Merge.js";
 import { fileToBase64, base64ToBlob, idbPut, idbGet } from "../lib/fileStore.js";
 import { buildShowcase, SHOWCASE_USER } from "./showcase.js";
 import { uid, inviteCode, nowIso } from "../lib/utils.js";
@@ -425,7 +426,11 @@ export const backend = {
     return () => window.removeEventListener("storage", on);
   },
   async saveV4(projectId, userId, data) {
-    safeSet(localStorage, "onta_v4_state_" + projectId, JSON.stringify({ work: data.work, gm: data.gm, dev: String(data.dev || ""), updatedAt: nowIso(), by: userId }));
+    let cur = null;
+    try { cur = JSON.parse(localStorage.getItem("onta_v4_state_" + projectId) || "null"); } catch { /* bỏ qua */ }
+    const next = v4Next(cur, data, Date.now());
+    safeSet(localStorage, "onta_v4_state_" + projectId, JSON.stringify({ work: next.work, gm: next.gm, dev: `${data.dev || ""}:${next.rev}`, updatedAt: nowIso(), by: userId }));
+    return next;
   },
   watchJoinRequests(projectId, cb) {
     return subscribe(() => clone(Object.entries(db.joinRequests?.[projectId] || {}).map(([uid, r]) => ({ uid, ...r })).sort((a, b) => a.at.localeCompare(b.at))), cb);

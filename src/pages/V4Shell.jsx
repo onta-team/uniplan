@@ -136,7 +136,10 @@ export default function V4Shell() {
         .then(pid => pid && send({ linked: { key: g.key, pid } }))
         .catch(() => { delete made.current[g.key]; });
     }
-    if (m.saveGroup && proj(m.saveGroup.pid)) c.backend.saveV4(m.saveGroup.pid, c.user.id, m.saveGroup).catch(() => {});
+    if (m.saveGroup && proj(m.saveGroup.pid)) {
+      const { pid, sid } = m.saveGroup;
+      c.backend.saveV4(pid, c.user.id, m.saveGroup).then(r => send({ v4saved: { pid, sid, ok: true, ...r } }), () => send({ v4saved: { pid, sid, ok: false } }));
+    }
     if (m.regen && proj(m.regen) && proj(m.regen).leaderId === c.user.id) c.actions.regenerateCode(proj(m.regen), "member");
     if (m.joinReq) {
       const p = proj(m.joinReq.pid), req = (c.joinRequests?.[m.joinReq.pid] || []).find(r => r.uid === m.joinReq.uid);

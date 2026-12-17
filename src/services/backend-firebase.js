@@ -39,6 +39,7 @@ async function pagedSince(fs, col, field, sinceIso, max, map) {
   return out;
 }
 import { firebaseConfig } from "./config.js";
+import { v4Next } from "../lib/v4Merge.js";
 import { fileToBase64, splitChunks, base64ToBlob } from "../lib/fileStore.js";
 import { inviteCode, nowIso } from "../lib/utils.js";
 import { untilMsOf, billingWorkspaceId } from "../lib/plans.js";
@@ -427,7 +428,13 @@ export const backend = {
     return onSnapshot(doc(fs, "projects", projectId, "v4", "state"), snap => cb(snap.exists() ? snap.data() : null), onError);
   },
   async saveV4(projectId, userId, data) {
-    await setDoc(doc(fs, "projects", projectId, "v4", "state"), { work: data.work, gm: data.gm, dev: String(data.dev || ""), updatedAt: nowIso(), by: userId });
+    // Đọc bản đang có rồi mới ghi: người khác vừa lưu thì gộp cả hai, không đè mất
+    const ref = doc(fs, "projects", projectId, "v4", "state");
+    return runTransaction(fs, async tx => {
+      const snap = await tx.get(ref), next = v4Next(snap.exists() ? snap.data() : null, data, Date.now());
+      tx.set(ref, { work: next.work, gm: next.gm, dev: `${data.dev || ""}:${next.rev}`, updatedAt: nowIso(), by: userId });
+      return next;
+    });
   },
   watchJoinRequests(projectId, cb, onError) {
     return onSnapshot(collection(fs, "projects", projectId, "joinRequests"),

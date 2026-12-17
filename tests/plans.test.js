@@ -62,7 +62,8 @@ test("thống kê nhóm cho trang quản trị", () => {
   assert.deepEqual(groupStats(groups, plans, today), { total: 4, plus: 1, pro: 1, expiring: 1 });
 });
 
-test("Phản hồi #2: kiểm tra kế hoạch sau khi tạo nhóm – nêu vấn đề, không tự sửa", async () => {
+test("Phản hồi #2: kiểm tra kế hoạch sau khi tạo nhóm – nêu vấn đề, không tự sửa", async t => {
+  t.mock.timers.enable({ apis: ["Date"], now: new Date("2026-11-29T05:00:00Z") }); // dữ liệu dưới đây dùng ngày cố định
   const { setupIssues } = await import("../src/lib/setupCheck.js");
   const project = { id: "p", deadline: "2026-12-20", leaderId: "l", members: { l: { role: "leader", name: "L" }, a: { role: "member", name: "An" }, b: { role: "member", name: "Bình" } }, memberIds: ["l", "a", "b"] };
   const tasks = [
