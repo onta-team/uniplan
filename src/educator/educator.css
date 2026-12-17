@@ -40,7 +40,7 @@
 .gv-me button { display: inline-flex; align-items: center; gap: 7px; justify-self: start; min-height: 36px; margin-top: 6px; padding: 0; color: #fff; background: none; border: 0; font-size: 13px; font-weight: 600; }
 .gv-me button:hover { text-decoration: underline; }
 
-.gv-acc.v4-me { top: 4px; }
+.gv-acc.v4-me { position: absolute; top: 4px; }
 
 /* Khung nội dung */
 .gv-main { width: 100%; max-width: 1280px; margin: 0 auto; padding: 84px 32px 56px; animation: gv-in .18s ease-out; }
