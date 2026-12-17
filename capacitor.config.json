@@ -1,0 +1,17 @@
+{
+  "appId": "app.onta.education",
+  "appName": "ONTA",
+  "webDir": "app-shell",
+  "server": {
+    "url": "https://onta-app.vercel.app",
+    "cleartext": false,
+    "errorPath": "offline.html"
+  },
+  "android": {
+    "backgroundColor": "#1c62bd"
+  },
+  "ios": {
+    "backgroundColor": "#1c62bd",
+    "contentInset": "never"
+  }
+}

@@ -1,0 +1,75 @@
+# Build app ONTA cho Android (file APK bản thử) trên máy của GitHub, rồi đăng vào bản phát hành "android-latest".
+# App mở thẳng https://onta-app.vercel.app nên giao diện/dữ liệu luôn mới; chỉ cần build lại khi đổi icon, tên app hoặc cấu hình gốc.
+name: Android APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "android/**"
+      - "capacitor.config.json"
+      - "app-shell/**"
+      - "assets/**"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Cài thư viện (không chạy script cài đặt)
+        run: npm ci --ignore-scripts
+
+      - name: Đồng bộ cấu hình Capacitor vào dự án Android
+        run: npx cap sync android
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Build APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Đổi tên file
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk ONTA.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ONTA-android
+          path: ONTA.apk
+
+      - name: Đăng bản tải về
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-latest
+          name: ONTA cho Android (bản thử)
+          prerelease: true
+          make_latest: false
+          files: ONTA.apk
+          body: |
+            Bản thử ONTA cho điện thoại Android. Tải file ONTA.apk về máy rồi mở để cài.
+            - Lần đầu, Android sẽ hỏi cho phép cài ứng dụng từ nguồn này: chọn Cho phép.
+            - Đăng nhập bằng đúng tài khoản ONTA đang dùng trên web, dữ liệu dùng chung.
+            - Bản thử chưa qua Google Play. Nếu cài bản mới báo lỗi, gỡ bản cũ rồi cài lại (dữ liệu nằm trên ONTA, không mất).

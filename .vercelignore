@@ -4,3 +4,9 @@ dist
 functions/node_modules
 .env
 .env.local
+android
+ios
+assets
+app-shell
+capacitor.config.json
+.github

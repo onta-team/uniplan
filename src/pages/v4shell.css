@@ -48,3 +48,12 @@
 @media (max-width: 620px) { .e-app .e-side.v4-side { padding: 8px 6px; } .v4-user { flex-direction: column; align-items: stretch; } .v4-user-b { flex: none; padding: 4px; } }
 @media (max-width: 1040px) { .e-app.v4-app > .e-side.v4-side { position: fixed !important; height: auto !important; padding: 8px !important; background: #1c62bd !important; border-top: 1px solid rgba(255,255,255,.1) !important; } }
 [data-theme="dark"] .e-app.v4-app > .e-side.v4-side { background: #122c50 !important; }
+/* ONTA Mobile (≤767px): thanh dưới trong khung V4 thay cho hàng tài khoản bên trái; ô tài khoản gọn một hàng ở thanh trên */
+@media (max-width: 767px) {
+  .e-app.v4-app { inset: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px) 0; }
+  .e-app.v4-app > .e-side.v4-side { display: none !important; }
+  .v4-me { top: env(safe-area-inset-top, 0px); right: 8px; height: 58px; }
+  .v4-me .e-me-box { flex-direction: row-reverse; align-items: center; gap: 8px; }
+  .v4-me .e-view button { padding: 5px 8px; font-size: 12px; }
+  .v4-me .e-menu { position: fixed; top: calc(58px + env(safe-area-inset-top, 0px)); right: 8px; left: 8px; width: auto; max-height: calc(100dvh - 150px); }
+}
