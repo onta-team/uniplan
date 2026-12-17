@@ -1,4 +1,5 @@
 import { replyState } from "../lib/nudges.js";
+import { clearGoing } from "../educator/role.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useApp } from "../context/AppContext.jsx";
@@ -269,7 +270,7 @@ function useTheme() {
 
 // Ảnh đại diện góc trên: tài khoản, bảng giá, quản trị, đăng xuất
 export function AccountMenu({ v4 = null }) {
-  const { user, actions, mode, backend, projects } = useApp();
+  const { user, actions, mode, backend, projects, educator, eduMode, setEduMode } = useApp();
   const showAdmin = useShowAdmin();
   const [menu, setMenu] = useState(false);
   const [theme, toggleTheme] = useTheme();
@@ -290,7 +291,7 @@ export function AccountMenu({ v4 = null }) {
       <div className="e-me-box">
         <button className="e-me-btn" onClick={() => setMenu(m => !m)} aria-label="Tài khoản" aria-expanded={menu}>
           <Avatar name={user.name} id={user.id} size={40} />
-          <span className="e-me-t"><b>{user.name}</b><small>{view === "leader" ? "Nhóm trưởng" : view === "me" ? "Sinh viên" : isLeader || v4 ? "Thành viên" : "Sinh viên"}</small></span>
+          <span className="e-me-t"><b>{user.name}</b><small>{view === "gv" ? "Giảng viên" : view === "leader" ? "Nhóm trưởng" : view === "me" ? "Sinh viên" : isLeader || v4 ? "Thành viên" : "Sinh viên"}</small></span>
           <span className="e-me-caret" aria-hidden="true">⌄</span>
         </button>
         {(v4?.setView || (!v4 && isLeader && home)) && (
@@ -303,11 +304,12 @@ export function AccountMenu({ v4 = null }) {
         <div className="e-menu">
           <div className="e-menu-h"><b>{user.name}</b><small>{user.email}</small></div>
           {mode === "demo" && backend.demoUsers().map(u => (
-            <button key={u.id} className={u.id === user.id ? "on" : ""} onClick={() => { setMenu(false); actions.signInDemo(u.id); navigate("/app/education"); }}>
+            <button key={u.id} className={u.id === user.id ? "on" : ""} onClick={() => { setMenu(false); clearGoing(); actions.signInDemo(u.id); navigate("/app/education"); }}>
               <Avatar name={u.name} id={u.id} size={26} /><span>{u.name}<small>{u.hint || u.email}</small></span>
             </button>
           ))}
           {mode === "demo" && <button onClick={() => { if (!window.confirm("Khôi phục dữ liệu mẫu? Mọi thay đổi trong bản demo sẽ bị xoá và ngày tháng được tính lại theo hôm nay.")) return; setMenu(false); actions.resetDemo().then(() => navigate("/auth/education")); }}><span className="e-ic acc">↺</span><span>Khôi phục dữ liệu mẫu<small>Làm mới ngày tháng theo hôm nay</small></span></button>}
+          {educator && <button onClick={() => { const on = view === "gv" || eduMode !== "student"; setMenu(false); setEduMode(on ? "student" : "teacher"); navigate(on ? "/" : "/giang-vien"); }}><span className="e-ic acc">⇄</span><span>{view === "gv" || eduMode !== "student" ? "Sang trang sinh viên" : "Sang trang giảng viên"}</span></button>}
           <button onClick={() => { setMenu(false); navigate("/account"); }}><span className="e-ic acc">⚙️</span><span>Cài đặt tài khoản</span></button>
           <button onClick={toggleTheme}><span className="e-ic acc">{theme === "dark" ? "☀" : "☾"}</span><span>{theme === "dark" ? "Chế độ sáng" : "Chế độ tối"}</span></button>
           <button onClick={() => { setMenu(false); navigate("/bang-gia"); }}><span className="e-ic acc">💎</span><span>Các gói ONTA</span></button>

@@ -28,6 +28,7 @@ import { UsersCenter, RetentionSection, GlobalSearch } from "./AdminUsers.jsx";
 import { ErrorCenter, ReleasesSection, errorState } from "./AdminOps.jsx";
 import { groupErrors, versionStats } from "../lib/errorCenter.js";
 import { can, ROLES } from "../lib/adminRoles.js";
+import AdminEducators from "./AdminEducators.jsx";
 import "./admin-center.css";
 import "./admin-v5.css";
 import "./admin-dash.css";
@@ -37,7 +38,7 @@ import "./admin-actions.css";
 // Menu chính thức ONTA Admin V5.0: 7 khu vực quản trị. Mục vai trò không được dùng thì ẩn (máy chủ / Firestore Rules vẫn chặn riêng).
 const MENU = [
   ["Điều hành", [["overview", "1.1", "Tổng quan Dashboard"], ["live", "1.2", "Live Monitor"], ["actions", "1.3", "Action Center & cảnh báo"]]],
-  ["Người dùng & khách hàng", [["users", "2.1", "Quản lý tài khoản"], ["sessions", "2.2", "Phiên & đăng nhập"], ["spaces", "2.3", "Workspace & thành viên"], ["billing", "2.4", "Gói đăng ký & thanh toán"], ["support", "2.5", "Hỗ trợ khách hàng"]]],
+  ["Người dùng & khách hàng", [["users", "2.1", "Quản lý tài khoản"], ["sessions", "2.2", "Phiên & đăng nhập"], ["spaces", "2.3", "Workspace & thành viên"], ["billing", "2.4", "Gói đăng ký & thanh toán"], ["support", "2.5", "Hỗ trợ khách hàng"], ["educators", "2.6", "Duyệt giảng viên"]]],
   ["Nội dung website (CMS)", [["cms_pages", "3.1", "Quản lý trang nội dung"], ["cms_faq", "3.2", "FAQ & Trung tâm trợ giúp"], ["cms_notices", "3.3", "Thông báo & chính sách"], ["media", "3.4", "Media Library"]]],
   ["Phân tích & báo cáo", [["growth", "4.1", "Người dùng & tăng trưởng"], ["behavior", "4.2", "Truy cập & nguồn"], ["journey", "4.3", "Hành trình & phễu"], ["features", "4.4", "Hành vi & tính năng"], ["retention", "4.5", "Giữ chân & rời bỏ"], ["ws_analytics", "4.6", "Phân tích workspace"], ["reports", "4.7", "Doanh thu & báo cáo"]]],
   ["Vận hành kỹ thuật", [["monitor", "5.1", "Hạ tầng & hiệu năng"], ["errors", "5.2", "Trung tâm lỗi & sự cố"], ["notify", "5.3", "Thông báo & email"], ["releases", "5.4", "Triển khai & phiên bản"], ["resources", "5.5", "Tài nguyên, chi phí & sao lưu"]]],
@@ -55,7 +56,7 @@ const tabAllowed = (t, role, grants) => {
   if (t === "billing") return can(role, "revenue", grants) || role === "support";
   if (t === "support") return can(role, "tickets", grants);
   if (ANALYTICS.includes(t)) return can(role, "analytics", grants);
-  if (t === "security") return ["super", "ops"].includes(role);
+  if (t === "security" || t === "educators") return ["super", "ops"].includes(role);
   if (t === "audit") return ["super", "ops"].includes(role) || (grants || []).includes("audit");
   if (t.startsWith("set_")) return ["super", "ops"].includes(role);
   return true;
@@ -479,6 +480,7 @@ export default function AdminPage() {
             {tab === "actions" && <><ActionCenterV5 acts={acts} journey={ev} presence={presence.filter(keepSession)} feedback={feedback} logs={logs || []} payments={canRevenue ? payments : []} sync={analytics.lastSync} errGroups={errGroups} go={go} canEdit={["super", "ops", "support"].includes(adminRole)} /><div className="v4"><h2 className="cc-h2">Hiệu quả vận hành của đội Admin</h2><AdminOpsPanel errors={errGroups} states={errStates} feedback={feedback} go={go} /><ApprovalsPanel compact /></div></>}
 
             {tab === "users" && <UsersCenter users={usersSeg} groups={data.groups} plans={data.plans} events={ev} biz={bizSeg} presence={presence} feedback={feedback} logs={logs || []} internal={segm.internal} me={user} initial={query.u || ""} initialFilter={query.f || "all"} key={query.f || "all"} analytics={analytics} onSaveAnalytics={saveAnalytics} reloadLogs={loadLogs} />}
+            {tab === "educators" && <AdminEducators backend={backend} me={user} />}
             {tab === "sessions" && <SessionsCenter journey={ev} presence={presence} users={usersSeg} keepSession={keepSession} go={go} days={days} masked={adminRole === "analyst"} authUsers={authUsers} />}
             {tab === "spaces" && <WorkspacesCenter groups={groupsSeg} biz={bizSeg} plans={data.plans} feedback={feedback} testGroups={segm.test} days={days} onPlan={setEditing} canPlan={canRevenue} />}
             {tab === "billing" && (

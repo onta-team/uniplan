@@ -61,7 +61,7 @@ export function Ic({ n, size = 18, className = "", stroke = 1.8 }) {
 /** Biểu tượng cho từng mục menu Admin. */
 export const NAV_ICON = {
   overview: "home", live: "activity", actions: "bell",
-  users: "user", sessions: "clock", spaces: "building", billing: "card", support: "headset",
+  users: "user", sessions: "clock", spaces: "building", billing: "card", support: "headset", educators: "usercheck",
   cms_pages: "file", cms_faq: "help", cms_notices: "megaphone", media: "image",
   growth: "trend", behavior: "globe", journey: "funnel", features: "pie", retention: "refresh", ws_analytics: "layers", reports: "coins",
   monitor: "server", errors: "bug", notify: "mail", releases: "rocket", resources: "db",

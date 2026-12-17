@@ -10,6 +10,7 @@
 //   admins/{uid}                        tài khoản quản trị (chỉ tạo trong Firebase Console)
 //   billing/{billingWorkspaceId}        gói của nhóm/workspace { tier, until, kind, targetId } – chỉ admin ghi
 //   adminLogs/{id}                      nhật ký thao tác của admin
+import { classCode } from "../lib/edu.js";
 import { initializeApp } from "firebase/app";
 import {
   getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
@@ -61,6 +62,15 @@ async function callPush(body) {
   let j = {};
   try { j = await r.json(); } catch { /* không phải JSON */ }
   if (!r.ok) throw Object.assign(new Error(j.error || `Máy chủ trả lỗi ${r.status}`), { status: r.status });
+  return j;
+}
+
+async function callEdu(body) {
+  const token = await auth.currentUser?.getIdToken();
+  const r = await fetch("/api/edu", { method: "POST", headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body) });
+  let j = {};
+  try { j = await r.json(); } catch { /* không phải JSON */ }
+  if (!r.ok) throw new Error(j.error || "Máy chủ chưa trả lời. Hãy thử lại sau ít phút.");
   return j;
 }
 
@@ -138,8 +148,8 @@ export const backend = {
   demoUsers() { return []; },
 
   // Xác minh email (cần cho tài khoản chủ sở hữu mở quyền quản trị)
-  async sendVerifyEmail() {
-    await guard(sendEmailVerification(auth.currentUser, { url: `${window.location.origin}/#/admin` }));
+  async sendVerifyEmail(back = "/admin") {
+    await guard(sendEmailVerification(auth.currentUser, { url: `${window.location.origin}/#${back}` }));
   },
   async refreshAuth() {
     await auth.currentUser?.reload();
@@ -832,6 +842,76 @@ export const backend = {
   async reportOrder(id, note) { await guard(updateDoc(doc(fs, "orders", id), { reportedAt: nowIso(), reportNote: String(note || "").slice(0, 300) })); },
   // Tự kiểm tra lại: máy chủ khớp giao dịch đã nhận (nội dung có mã đơn) mà trước đó chưa khớp được
   async reconcileOrder(id) { const r = await fetch(`/api/sepay-webhook?reconcile=${encodeURIComponent(id)}`, { method: "POST" }); return r.ok ? r.json() : { ok: false }; },
+  // ---------- ONTA Educator (giảng viên) ----------
+  // educators/{uid} hồ sơ giảng viên (admin duyệt) · classes/{cid} lớp · classCodes/{mã} tra mã lớp
+  // classes/{cid}/links/{pid} nhóm xin vào lớp · links/{pid}/items đề bài, bài gửi, trao đổi · projects/{pid}/edu/{cid} nhóm đang ở lớp nào
+  watchEducator(uid, cb) { return onSnapshot(doc(fs, "educators", uid), s => cb(s.exists() ? s.data() : null), () => cb(null)); },
+  async requestEducator(user, d) {
+    await guard(setDoc(doc(fs, "educators", user.id), { name: d.name, school: d.school, dept: d.dept || "", email: auth.currentUser.email, emailVerified: auth.currentUser.emailVerified === true, status: "pending", at: nowIso() }));
+  },
+  adminWatchEducators(cb, onError) { return onSnapshot(collection(fs, "educators"), s => cb(s.docs.map(withId).sort((a, b) => String(b.at).localeCompare(String(a.at)))), onError); },
+  async adminSetEducator(admin, uid, status, reason = "") {
+    const batch = writeBatch(fs);
+    batch.update(doc(fs, "educators", uid), { status, reason, reviewedBy: admin.id, reviewedAt: nowIso() });
+    batch.set(doc(collection(fs, "adminLogs")), { adminId: admin.id, adminEmail: admin.email, targetId: uid, targetEmail: "", action: `educator_${status}`, detail: reason, at: nowIso() });
+    await guard(batch.commit());
+  },
+  eduWatchClasses(uid, cb, onError) { return onSnapshot(query(collection(fs, "classes"), where("teacherId", "==", uid)), s => cb(s.docs.map(withId).sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)))), onError); },
+  async eduCreateClass(user, d) {
+    for (let i = 0; i < 6; i++) {
+      const code = classCode();
+      if ((await guard(getDoc(doc(fs, "classCodes", code)))).exists()) continue;
+      const ref = doc(collection(fs, "classes")), batch = writeBatch(fs), base = { teacherId: user.id, teacherName: d.teacherName, name: d.name, term: d.term || "", archived: false };
+      batch.set(ref, { ...base, school: d.school || "", code, roster: [], createdAt: nowIso(), updatedAt: nowIso() });
+      batch.set(doc(fs, "classCodes", code), { ...base, cid: ref.id, slots: [] });
+      await guard(batch.commit());
+      return ref.id;
+    }
+    throw new Error("Chưa tạo được mã lớp. Hãy thử lại.");
+  },
+  async eduUpdateClass(cls, patch) {
+    const n = { ...cls, ...patch }, batch = writeBatch(fs);
+    batch.update(doc(fs, "classes", cls.id), { ...patch, updatedAt: nowIso() });
+    batch.set(doc(fs, "classCodes", cls.code), { teacherId: cls.teacherId, teacherName: cls.teacherName, name: n.name, term: n.term || "", archived: Boolean(n.archived), cid: cls.id, slots: (n.roster || []).map(r => ({ id: r.id, name: r.name })) });
+    await guard(batch.commit());
+  },
+  eduWatchLinks(cid, cb, onError) { return onSnapshot(collection(fs, "classes", cid, "links"), s => cb(s.docs.map(d => ({ pid: d.id, ...d.data() }))), onError); },
+  async eduPatchLink(cid, pid, patch) { await guard(updateDoc(doc(fs, "classes", cid, "links", pid), { ...patch, updatedAt: nowIso() })); },
+  async eduDeleteLink(cid, pid) { await guard(deleteDoc(doc(fs, "classes", cid, "links", pid))); },
+  eduWatchAssigns(cid, cb, onError) { return onSnapshot(collection(fs, "classes", cid, "assignments"), s => cb(s.docs.map(withId).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))), onError); },
+  async eduSaveAssign(cid, id, data) { const ref = id ? doc(fs, "classes", cid, "assignments", id) : doc(collection(fs, "classes", cid, "assignments")); await guard(setDoc(ref, data, { merge: true })); return ref.id; },
+  async eduDeleteAssign(cid, id) { await guard(deleteDoc(doc(fs, "classes", cid, "assignments", id))); },
+  eduWatchItems(cid, pid, cb, onError) { return onSnapshot(collection(fs, "classes", cid, "links", pid, "items"), s => cb(s.docs.map(withId)), onError || (() => cb([]))); },
+  async eduPutItem(cid, pid, id, data) { const col = collection(fs, "classes", cid, "links", pid, "items"), ref = id ? doc(col, id) : doc(col); await guard(setDoc(ref, data)); return ref.id; },
+  async eduPatchItem(cid, pid, id, patch) { await guard(updateDoc(doc(fs, "classes", cid, "links", pid, "items", id), patch)); },
+  async eduReply(cid, pid, id, reply, patch = {}) { await guard(updateDoc(doc(fs, "classes", cid, "links", pid, "items", id), { replies: arrayUnion(reply), ...patch })); },
+  async eduDeleteItem(cid, pid, id) { await guard(deleteDoc(doc(fs, "classes", cid, "links", pid, "items", id))); },
+  /** Tiến độ do máy chủ đọc và lọc (không có quỹ, đấu thầu, bản nháp). list: [{cid, pid}] → { pid: progress } */
+  async eduProgress(list) { return list.length ? (await callEdu({ mode: "progress", list })).data : {}; },
+  async eduNotify(cid, pid, kind) { try { return await callEdu({ mode: "notify", cid, pid, kind }); } catch { return { ok: false }; } },
+  // Phía sinh viên
+  async eduFindClass(code) { const s = await guard(getDoc(doc(fs, "classCodes", String(code).trim().toUpperCase()))); return s.exists() ? { code: s.id, ...s.data() } : null; },
+  async eduRequestLink(found, project, user, rid = "") {
+    const pid = project.id, batch = writeBatch(fs);
+    batch.set(doc(fs, "classes", found.cid, "links", pid), { status: "pending", code: found.code, rid, groupName: project.name.slice(0, 80), leaderName: user.name.slice(0, 80), members: (project.memberIds || []).length, className: found.name, term: found.term || "", teacherName: found.teacherName, by: user.id, at: nowIso() });
+    batch.set(doc(fs, "projects", pid, "edu", found.cid), { by: user.id, at: nowIso() });
+    await guard(batch.commit());
+  },
+  async eduLeaveClass(cid, pid) {
+    await guard(deleteDoc(doc(fs, "classes", cid, "links", pid)));
+    await guard(deleteDoc(doc(fs, "projects", pid, "edu", cid)));
+  },
+  /** Các lớp mà nhóm đã xin vào: [{ cid, status, className, teacherName, … }] */
+  eduWatchMyLinks(pid, cb) {
+    const subs = {}, now = {}, out = () => cb(Object.entries(now).filter(([, l]) => l).map(([cid, l]) => ({ cid, pid, ...l })).sort((a, b) => String(a.at).localeCompare(String(b.at))));
+    const top = onSnapshot(collection(fs, "projects", pid, "edu"), s => {
+      const ids = new Set(s.docs.map(d => d.id));
+      for (const id of Object.keys(subs)) if (!ids.has(id)) { subs[id](); delete subs[id]; delete now[id]; }
+      for (const id of ids) if (!subs[id]) subs[id] = onSnapshot(doc(fs, "classes", id, "links", pid), x => { now[id] = x.exists() ? x.data() : null; out(); }, () => { now[id] = null; out(); });
+      if (!ids.size) out();
+    }, () => cb([]));
+    return () => { top(); Object.values(subs).forEach(f => f()); };
+  },
   watchOrder(id, cb, onError) { return onSnapshot(doc(fs, "orders", id), snap => cb(snap.exists() ? { id: snap.id, ...snap.data() } : null), onError || (() => cb(null))); },
   async listMyOrders(userId) { const snap = await guard(getDocs(query(collection(fs, "orders"), where("by", "==", userId), limit(50)))); return snap.docs.map(withId).sort((a, b) => b.createdAt.localeCompare(a.createdAt)); },
   async adminActivateOrder(admin, order, note) {

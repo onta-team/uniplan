@@ -18,6 +18,7 @@ import { forecastProject } from "../lib/forecast.js";
 import { isOwnerEmail, OWNER_UIDS } from "../lib/plans.js";
 import { myPending, savePending } from "../lib/joinGate.js";
 import { navigate } from "../lib/router.js";
+import { readMode, writeMode, setGoing, clearGoing, goingTeacher } from "../educator/role.js";
 
 const AppContext = createContext(null);
 
@@ -90,6 +91,19 @@ export function AppProvider({ children }) {
   // Vai trò quản trị (đặc tả V4.0): chủ sở hữu luôn là Super Admin; admin cũ chưa có vai trò → Operations
   const adminRole = ownerVerified ? "super" : adminDoc ? adminRoleOf(adminDoc) : null;
   const adminGrants = !ownerVerified && adminDoc && Array.isArray(adminDoc.grants) ? adminDoc.grants : [];
+
+  // Giảng viên: hồ sơ educators/{uid} (undefined = đang kiểm tra, null = không phải giảng viên)
+  const [educator, setEducator] = useState(undefined), [eduMode, setMode] = useState("teacher");
+  useEffect(() => {
+    if (!backend?.watchEducator || !user) { setEducator(undefined); return undefined; }
+    if (goingTeacher()) writeMode(user.id, "teacher"); // vừa chọn "Giảng viên" ở màn đăng nhập
+    setEducator(undefined); setMode(readMode(user.id));
+    // Mạng chậm: không giữ sinh viên ở màn tải quá lâu
+    const t = setTimeout(() => setEducator(prev => (prev === undefined ? null : prev)), 8000);
+    const off = backend.watchEducator(user.id, d => { clearTimeout(t); if (d) clearGoing(); setEducator(prev => (JSON.stringify(prev) === JSON.stringify(d) ? prev : d)); });
+    return () => { clearTimeout(t); off(); };
+  }, [backend, user?.id]);
+  const setEduMode = useCallback(m => { if (user) writeMode(user.id, m); if (m === "teacher") setGoing("teacher"); else clearGoing(); setMode(m); }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Theo dõi công việc của từng nhóm (tự thêm / bỏ khi danh sách nhóm thay đổi)
   useEffect(() => {
@@ -742,6 +756,9 @@ export function AppProvider({ children }) {
     isAdmin,
     adminRole,
     adminGrants,
+    educator,
+    eduMode,
+    setEduMode,
     projects,
     dissolvedProjects,
     projectsLoaded,

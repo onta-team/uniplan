@@ -360,6 +360,13 @@ service cloud.firestore {
         allow write: if isMember(pid) && roleIn(pid) != 'teacher' && request.resource.data.keys().hasOnly(['work', 'gm', 'dev', 'updatedAt', 'by']) && request.resource.data.by == request.auth.uid;
       }
 
+      // Nhóm đang liên kết với lớp nào của giảng viên (nội dung nằm ở classes/{cid}/links/{pid})
+      match /edu/{cid} {
+        allow read: if isMember(pid);
+        allow create, update: if isLeader(pid) && request.resource.data.keys().hasOnly(['by', 'at']) && request.resource.data.by == request.auth.uid;
+        allow delete: if isLeader(pid);
+      }
+
       match /tasks/{tid} {
         allow read: if isMember(pid);
         allow create, delete: if isLeaderAfter(pid) || isLeader(pid);
@@ -489,6 +496,96 @@ service cloud.firestore {
       }
     }
 
+
+    // ---------- ONTA Educator (giảng viên) ----------
+    // Tự chọn "Giảng viên" lúc đăng ký KHÔNG có quyền gì: hồ sơ luôn bắt đầu ở "pending", chỉ admin chuyển sang "approved".
+    function eduPath(uid) { return /databases/$(database)/documents/educators/$(uid); }
+    function isEducator() { return signedIn() && exists(eduPath(request.auth.uid)) && get(eduPath(request.auth.uid)).data.status == 'approved'; }
+    function str(v, n) { return v is string && v.size() <= n; }
+    match /educators/{uid} {
+      allow get: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && (resource == null || resource.data.status != 'approved')
+        && request.resource.data.keys().hasOnly(['name', 'school', 'dept', 'email', 'emailVerified', 'status', 'at'])
+        && request.resource.data.status == 'pending'
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.emailVerified == request.auth.token.email_verified
+        && str(request.resource.data.name, 80) && request.resource.data.name.size() > 0
+        && str(request.resource.data.school, 120) && request.resource.data.school.size() > 0
+        && str(request.resource.data.dept, 120);
+      allow update: if adminRoleIn(['super', 'ops'])
+        && onlyChanged(['status', 'reason', 'reviewedBy', 'reviewedAt'])
+        && request.resource.data.status in ['approved', 'rejected']
+        && request.resource.data.reviewedBy == request.auth.uid;
+      allow delete: if false;
+    }
+
+    function classPath(cid) { return /databases/$(database)/documents/classes/$(cid); }
+    function teaches(cid) { return signedIn() && get(classPath(cid)).data.teacherId == request.auth.uid && isEducator(); }
+    function classOpen(cid) { return get(classPath(cid)).data.archived != true; }
+    function linkApproved(cid, pid) { return get(/databases/$(database)/documents/classes/$(cid)/links/$(pid)).data.status == 'approved'; }
+    // Tra mã lớp: biết mã mới đọc được (không liệt kê được)
+    match /classCodes/{code} {
+      allow get: if signedIn();
+      allow list, delete: if false;
+      allow create: if isEducator() && request.resource.data.teacherId == request.auth.uid
+        && getAfter(classPath(request.resource.data.cid)).data.teacherId == request.auth.uid
+        && getAfter(classPath(request.resource.data.cid)).data.code == code;
+      allow update: if isEducator() && resource.data.teacherId == request.auth.uid
+        && request.resource.data.teacherId == request.auth.uid && request.resource.data.cid == resource.data.cid;
+    }
+    match /classes/{cid} {
+      allow read: if signedIn() && resource.data.teacherId == request.auth.uid;
+      allow create: if isEducator() && request.resource.data.teacherId == request.auth.uid
+        && str(request.resource.data.name, 120) && request.resource.data.roster is list;
+      allow update: if isEducator() && resource.data.teacherId == request.auth.uid
+        && request.resource.data.teacherId == request.auth.uid && request.resource.data.code == resource.data.code
+        && request.resource.data.roster.size() <= 100;
+      allow delete: if false; // lớp cũ thì lưu trữ, không xoá
+
+      match /assignments/{aid} { allow read, write: if teaches(cid); }
+
+      match /links/{pid} {
+        allow get: if teaches(cid) || isMember(pid);
+        allow list: if teaches(cid);
+        // Chỉ nhóm trưởng, có đúng mã lớp, xin vào ở trạng thái chờ duyệt
+        allow create: if isLeader(pid)
+          && request.resource.data.keys().hasOnly(['status', 'code', 'rid', 'groupName', 'leaderName', 'members', 'className', 'term', 'teacherName', 'by', 'at'])
+          && request.resource.data.status == 'pending' && request.resource.data.by == request.auth.uid
+          && str(request.resource.data.groupName, 80) && str(request.resource.data.leaderName, 80) && str(request.resource.data.rid, 40)
+          && str(request.resource.data.className, 120) && str(request.resource.data.teacherName, 80)
+          && get(/databases/$(database)/documents/classCodes/$(request.resource.data.code)).data.cid == cid
+          && classOpen(cid);
+        allow update: if teaches(cid) && onlyChanged(['status', 'rid', 'approvedAt', 'updatedAt']) && request.resource.data.status in ['pending', 'approved'];
+        allow delete: if teaches(cid) || isLeader(pid);
+
+        // Đề bài (giảng viên gửi), bài gửi xin góp ý (nhóm trưởng gửi), trao đổi (hai bên)
+        match /items/{id} {
+          allow read: if (teaches(cid) || isMember(pid)) && linkApproved(cid, pid);
+          allow create: if linkApproved(cid, pid) && classOpen(cid) && (
+            (teaches(cid) && (request.resource.data.kind == 'assign'
+              || (request.resource.data.kind == 'note' && request.resource.data.from == 'teacher' && request.resource.data.by == request.auth.uid)))
+            || (isLeader(pid) && request.resource.data.by == request.auth.uid && (
+              (request.resource.data.kind == 'sub' && request.resource.data.status == 'received'
+                && request.resource.data.keys().hasOnly(['kind', 'aid', 'aTitle', 'due', 'title', 'url', 'message', 'version', 'status', 'by', 'byName', 'at'])
+                && str(request.resource.data.title, 160) && str(request.resource.data.message, 2000)
+                && request.resource.data.url.matches('https://.*') && request.resource.data.url.size() <= 1000)
+              || (request.resource.data.kind == 'note' && request.resource.data.from == 'group' && str(request.resource.data.text, 4000)))));
+          allow update: if linkApproved(cid, pid) && classOpen(cid) && (
+            (teaches(cid) && (
+              (resource.data.kind == 'assign' && request.resource.data.kind == 'assign')
+              || (resource.data.kind == 'sub' && onlyChanged(['status', 'feedback', 'part', 'reviewAt', 'reviewByName']) && request.resource.data.status in ['revision', 'reviewed'])
+              || (resource.data.kind == 'note' && onlyChanged(['replies', 'closed']))))
+            || (isLeader(pid) && resource.data.kind == 'note' && onlyChanged(['replies'])
+              && request.resource.data.replies.size() == resource.data.replies.size() + 1
+              && (resource.data.replies.size() == 0 || request.resource.data.replies[0:resource.data.replies.size()] == resource.data.replies)
+              && request.resource.data.replies[resource.data.replies.size()].from == 'group'
+              && request.resource.data.replies[resource.data.replies.size()].by == request.auth.uid));
+          allow delete: if teaches(cid) && resource.data.kind == 'assign';
+        }
+      }
+    }
 
     // ---------- Không gian Work / Family ----------
     function wsPath(wid) { return /databases/$(database)/documents/workspaces/$(wid); }

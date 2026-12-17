@@ -16,11 +16,12 @@ import { wantsType } from "../lib/push.js";
 import { useFlag } from "../lib/useSite.js";
 import { isPaymentEnabled } from "../services/config.js";
 import { track as jt } from "../lib/tracker.js";
+import { runStudentEdu, useStudentEdu } from "../educator/student.js";
 import "./v4shell.css";
 
 const PERSON = { u_anh: "Long", u_phuong: "Bình", u_dat: "An", u_lan: "Chi" };
 const ACCOUNT = { Long: "u_anh", "Bình": "u_phuong", An: "u_dat", Chi: "u_lan" };
-const PAGE = { "/": "home", "/app/education": "home", "/tasks": "mine", "/calendar": "calendar", "/thong-bao": "notifications", "/study": "studyGpa", "/docs": "workspace", "/bang-gia": "plans" };
+const PAGE = { "/": "home", "/app/education": "home", "/tasks": "mine", "/calendar": "calendar", "/thong-bao": "notifications", "/study": "studyGpa", "/docs": "workspace", "/bang-gia": "plans", "/giang-vien-cua-nhom": "teacher" };
 const DEMO = Boolean(import.meta.env.VITE_V4_DEMO);
 const VIEW = id => `onta_v4_view_${id}`;
 
@@ -38,7 +39,7 @@ function UserRow({ user, tier }) {
 }
 
 export default function V4Shell() {
-  const { user, projects, actions, backend, joinRequests } = useApp();
+  const { user, projects, projectsLoaded, actions, backend, joinRequests } = useApp();
   const { path } = useRoute();
   const frame = useRef(null), me = useRef(null), side = useRef(null);
   const [drawer, setDrawer] = useState(false);
@@ -70,12 +71,15 @@ export default function V4Shell() {
     requests: (joinRequests?.[p.id] || []).filter(r => r.role !== "teacher").map(r => ({ uid: r.uid, name: clean(r.name), at: r.at || "" }))
   }));
   const groupsKey = JSON.stringify(groups);
+  // Trang "Giảng viên" trong từng nhóm: lớp đã liên kết, đề bài, bài gửi, trao đổi
+  const [demoGroups, setDemoGroups] = useState([]);
+  const edu = useStudentEdu(backend, DEMO ? demoGroups.map(g => g.pid) : mine.map(p => p.id)), eduKey = JSON.stringify(edu);
   // Trang "Các gói ONTA" trong khung: cho mua khi thanh toán đang mở (cùng điều kiện với trang thanh toán)
   const checkoutOn = useFlag("checkout");
   const canBuy = (isPaymentEnabled || backend?.mode === "demo") && checkoutOn;
   const states = useRef({}), made = useRef({}), prefsRef = useRef(null);
   const now = useRef({});
-  now.current = { person, role, user, projects, joinRequests, actions, backend, groups };
+  now.current = { person, role, user, projects, joinRequests, actions, backend, groups, edu, demoGroups, ready: projectsLoaded };
 
   const choose = who => {
     const c = now.current;
@@ -92,6 +96,7 @@ export default function V4Shell() {
 
   window.__ontaV4 = { role, name, me: myName, uid: user.id, tier, canBuy };
   useEffect(() => { send({ canBuy }); }, [canBuy]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { send({ edu }); }, [eduKey]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!DEMO) send({ tier }); }, [tier]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!DEMO) send({ groups }); }, [groupsKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const pidsKey = DEMO ? "" : mine.map(p => p.id).sort().join(",");
@@ -113,11 +118,17 @@ export default function V4Shell() {
   useEffect(() => { send({ role, name }); }, [role, name]); // eslint-disable-line react-hooks/exhaustive-deps
   // Mở trang theo đường dẫn. Riêng Bảng giá: mở xong trả đường dẫn về trang chính để lần sau bấm "Nâng cấp" vẫn mở lại được.
   const loaded = useRef(false);
+  // Link / QR của lớp: #/lop/MÃ → mở trang Giảng viên của nhóm mình làm trưởng, điền sẵn mã
+  const joinClass = () => { const code = /^\/lop\/([A-Za-z0-9]{6})$/.exec(path)?.[1]; if (code) { codeRef.current = code.toUpperCase(); navigate("/", { replace: true }); } if (codeRef.current && loaded.current && (DEMO || now.current.ready)) setTimeout(() => { const c = codeRef.current; codeRef.current = ""; if (c) send({ eduCode: c }); }, 400); };
+  const codeRef = useRef("");
+  useEffect(() => { joinClass(); }, [projectsLoaded]); // eslint-disable-line react-hooks/exhaustive-deps
   const openPlans = () => { jt("pricing_view"); navigate("/", { replace: true }); };
   useEffect(() => {
     const p = PAGE[path];
     if (p && p !== "home") send({ page: p });
     if (p === "plans" && loaded.current) openPlans();
+    if (p === "teacher" && loaded.current) navigate("/", { replace: true });
+    if (loaded.current) joinClass();
   }, [path]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const onMsg = e => {
@@ -126,6 +137,8 @@ export default function V4Shell() {
       if ("drawer" in m) setDrawer(m.drawer);
       if (m.person) choose(m.person);
       if (typeof m.go === "string" && m.go.startsWith("/")) { if (m.go.startsWith("/thanh-toan?tier=")) jt("plan_pick", { meta: m.go.slice(17) }); navigate(m.go); }
+      if (DEMO && m.eduDemo && Array.isArray(m.eduDemo.groups)) { now.current.backend.eduDemoGroups?.(m.eduDemo.today, m.eduDemo.groups); setDemoGroups(m.eduDemo.groups.map(g => ({ pid: g.pid, name: g.name, leader: g.leader, n: g.members.length }))); }
+      if (m.edu && typeof m.edu === "object") eduCmd(m.edu);
       if (!DEMO) bridge(m);
     };
     const onKey = e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); win()?.focus(); win()?.ontaSearch?.(); } };
@@ -138,6 +151,12 @@ export default function V4Shell() {
     window.addEventListener("keydown", onKey);
     return () => { mo.disconnect(); ro.disconnect(); window.removeEventListener("message", onMsg); window.removeEventListener("keydown", onKey); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const eduCmd = async m => {
+    const c = now.current, p = DEMO ? c.demoGroups.find(g => g.pid === m.pid) : c.projects.find(x => x.id === m.pid);
+    const project = !p ? null : DEMO ? { id: p.pid, name: p.name, memberIds: Array(p.n).fill("") } : p;
+    send(await runStudentEdu(c.backend, m, { project, user: { id: c.user.id, name: clean(DEMO ? c.role : c.user.name) }, lead: Boolean(p) && (DEMO ? p.leader === c.role : p.leaderId === c.user.id), data: c.edu[m.pid] }));
+  };
 
   // Lệnh từ giao diện V4 (bản chính)
   const bridge = m => {
@@ -207,6 +226,9 @@ export default function V4Shell() {
     send({ role, name, canBuy, theme: theme(), ...sizes(), ...(page ? { page } : {}) });
     loaded.current = true;
     if (page === "plans") openPlans();
+    send({ edu: now.current.edu });
+    if (page === "teacher") navigate("/", { replace: true });
+    joinClass();
     if (!DEMO) { send({ groups: now.current.groups, pushState: pushState() }); for (const [pid, d] of Object.entries(states.current)) send({ v4state: { pid, none: !d, ...(d || {}) } }); }
     // Bấm vào khung thì đóng menu tài khoản đang mở
     try { frame.current.contentDocument.addEventListener("mousedown", () => document.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }))); } catch { /* bỏ qua */ }

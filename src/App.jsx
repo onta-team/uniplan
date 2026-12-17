@@ -26,6 +26,7 @@ import ProjectDetail from "./pages/ProjectDetail.jsx";
 import CalendarPage from "./pages/CalendarPage.jsx";
 import RescuePage from "./pages/RescuePage.jsx";
 import TeacherPage from "./pages/TeacherPage.jsx";
+import { goingTeacher, clearGoing } from "./educator/role.js";
 import DocsPage from "./pages/DocsPage.jsx";
 import StudyPage from "./pages/StudyPage.jsx";
 import GroupWork from "./pages/GroupWork.jsx";
@@ -37,6 +38,8 @@ import { Responsive, MToday, MTasks, MGroups, MCalendar, MDocs, MStudy, MMore, M
 // Giao diện V4 (khung public/v4.html) cho phần bên trong sau đăng nhập.
 // Bản demo (VITE_V4_DEMO) dùng dữ liệu mẫu Long/Bình; bản chính bắt đầu trống theo từng tài khoản.
 const V4Shell = lazy(() => import("./pages/V4Shell.jsx"));
+// Không gian giảng viên (ONTA Educator)
+const EducatorGate = lazy(() => import("./educator/EducatorGate.jsx"));
 
 function useOnline() {
   const [online, setOnline] = useState(navigator.onLine !== false);
@@ -168,7 +171,7 @@ function resolve(path, user) {
 }
 
 export default function App() {
-  const { backend, backendError, user, projects } = useApp();
+  const { backend, backendError, user, projects, educator, eduMode, isAdmin } = useApp();
   const { path, query } = useRoute();
   // Admin Control Center: ghi lượt mở trang (đã bỏ mã định danh) và lần vào trang chính đầu tiên của phiên
   useEffect(() => { if (backend) jt("page", { path }); }, [path, backend]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -234,6 +237,18 @@ export default function App() {
   if (path === "/huong-dan") return (<><GuidePage /><Toast /></>);
   if (path === "/account") return (<><AccountPage /><Toast /></>);
   if (path === "/thanh-toan") return (<><CheckoutPage query={query} /><Toast /></>);
+
+  // Giảng viên vào thẳng trang giảng viên; người vừa chọn "Giảng viên" mà chưa có hồ sơ thì điền hồ sơ.
+  if (getSpace() === "education" || path.startsWith("/giang-vien")) {
+    if (educator === undefined) return <Splash />;
+    const open = path === "/giang-vien" || path.startsWith("/giang-vien/");
+    if (educator && eduMode !== "student" ? !path.startsWith("/lop/") : open || (goingTeacher() && eduMode !== "student" && !isAdmin)) {
+      if (path === "/bang-gia") return (<><PricingPage /><Toast /></>);
+      if (!open) return <Redirect to="/giang-vien" />;
+      return (<><Suspense fallback={<Splash />}><EducatorGate /></Suspense><Toast /></>);
+    }
+    if (!educator) clearGoing();
+  }
 
   const teacherOnly = projects.length > 0 && projects.every(p => p.members?.[user.id]?.role === "teacher");
   // Bảng giá khi đã đăng nhập: cùng một trang "Các gói ONTA" trong app (Work / Family và giảng viên dùng trang công khai)

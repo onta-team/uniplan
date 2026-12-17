@@ -2,6 +2,7 @@
 // Có cùng giao diện (API) với backend-firebase.js nên giao diện React không cần biết đang dùng loại nào.
 // Mẹo: mở 2 tab, đăng nhập 2 tài khoản khác nhau – dữ liệu tự đồng bộ giữa các tab.
 import { buildSeed, buildDemoBilling, DEMO_USERS } from "./seed.js";
+import { eduLocal } from "./edu-local.js";
 import { v4Next } from "../lib/v4Merge.js";
 import { fileToBase64, base64ToBlob, idbPut, idbGet } from "../lib/fileStore.js";
 import { buildShowcase, SHOWCASE_USER } from "./showcase.js";
@@ -823,6 +824,8 @@ export const backend = {
   watchStudyStats(userId, pid, cb) { ensurePaid(); return subscribe(() => clone(db.studyStats[userId]?.[pid] || {}), cb); },
   async saveStudyStats(userId, pid, stats) { ensurePaid(); (db.studyStats[userId] ||= {})[pid] = clone(stats); persist(); }
 };
+
+Object.assign(backend, eduLocal({ db: () => db, persist, subscribe, clone, delay }));
 
 // Giống quy tắc Firestore: chỉ nhóm có gói còn hạn mới ghi được dữ liệu tính năng trả phí
 function paidGuard(pid, need) {

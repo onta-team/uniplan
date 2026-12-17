@@ -15,6 +15,8 @@ import { TIERS, formatVnd } from "../lib/plans.js";
 import { PLAN_FREE, PLAN_MEMBER, PLAN_LEADER, PLAN_PRO, PLAN_NOTE } from "../lib/planContent.js";
 import { useCms, useSiteConfig, useFlag, useSpaceOpen, useSignupState } from "../lib/useSite.js";
 import { faqFor } from "../lib/cms.js";
+import { lastPick, savePick, setGoing, saveForm } from "../educator/role.js";
+import "../educator/educator.css";
 
 const go = to => e => { e?.preventDefault?.(); navigate(to); };
 
@@ -261,13 +263,30 @@ function ForgotSent({ email, onResend }) {
   );
 }
 
+/** Chọn tư cách khi vào ONTA Education. */
+const ROLES = [
+  { id: "student", name: "Sinh viên", text: "Làm bài cùng nhóm", d: "M3 9l9-4 9 4-9 4-9-4Zm4 2v4c0 1.5 2.5 3 5 3s5-1.5 5-3v-4M21 9v5" },
+  { id: "teacher", name: "Giảng viên", text: "Theo dõi và góp ý cho lớp", d: "M4 5h16v11H4V5Zm8 11v4m-4 0h8M8 12v-2m4 2V8m4 4v-3" }
+];
+function RolePick({ role, set }) {
+  return (
+    <fieldset className="au-roles"><legend>Bạn vào ONTA với tư cách</legend>
+      {ROLES.map(r => <button key={r.id} type="button" aria-pressed={role === r.id} className={role === r.id ? "on" : ""} onClick={() => set(r.id)}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={r.d} /></svg><span><b>{r.name}</b><small>{r.text}</small></span></button>)}
+    </fieldset>
+  );
+}
+
 export function AuthPage({ space }) {
   const { mode, backend, actions } = useApp();
   const { query } = useRoute();
   const s = SPACES[space]; const M = MINI[space];
   const isDemo = mode === "demo";
   const [tab, setTab] = useState(query.tab === "signup" ? "signup" : query.tab === "forgot" ? "forgot" : isDemo ? "demo" : "signin");
-  const [form, setForm] = useState({ name: "", email: "", password: "" });
+  const [form, setForm] = useState({ name: "", email: "", password: "", school: "", dept: "" });
+  const edu = space === "education", [role, setRoleS] = useState(() => (query.vai === "giang-vien" ? "teacher" : query.vai === "sinh-vien" || String(query.next || "").startsWith("/lop/") ? "student" : lastPick())), teacher = edu && role === "teacher";
+  const setRole = r => { setRoleS(r); savePick(r); };
+  // Trang đích dựa vào lựa chọn này; tài khoản đã có hồ sơ giảng viên thì luôn được nhận ra dù chọn ô nào
+  const enter = fn => () => { if (edu) { savePick(role); setGoing(teacher ? "teacher" : null); saveForm(teacher && tab === "signup" ? { name: form.name, school: form.school, dept: form.dept, email: form.email } : null); } return fn(); };
   const [showPw, setShowPw] = useState(false);
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
@@ -283,7 +302,8 @@ export function AuthPage({ space }) {
   );
   const signupState = useSignupState(space);
   const siteCfg = useSiteConfig();
-  const head = { signup: ["Tạo tài khoản", "Một tài khoản dùng chung cho Education, Work và Family."], forgot: ["Quên mật khẩu", "Nhập email, ONTA gửi đường dẫn đặt lại mật khẩu."], demo: ["Dùng thử", "Chọn một tài khoản mẫu."], signin: [s.loginTitle, s.loginText] }[tab];
+  const head = { signup: ["Tạo tài khoản", "Một tài khoản dùng chung cho Education, Work và Family."], forgot: ["Quên mật khẩu", "Nhập email, ONTA gửi đường dẫn đặt lại mật khẩu."], demo: ["Dùng thử", "Chọn một tài khoản mẫu."], signin: [s.loginTitle, teacher ? "Xem tiến độ các nhóm và góp ý cho lớp bạn dạy." : s.loginText] }[tab];
+  const picker = edu && tab !== "forgot" && <RolePick role={role} set={setRole} />;
 
   const card = (
     <div className="au-card">
@@ -292,12 +312,13 @@ export function AuthPage({ space }) {
       <h1>{head[0]}</h1>
       <p className="au-sub">{head[1]}</p>
 
+      {picker}
       {tab === "signin" && !isDemo && (
-        <form onSubmit={submit(() => actions.signIn(form.email, form.password))}>
+        <form onSubmit={submit(enter(() => actions.signIn(form.email, form.password)))}>
           <label htmlFor="si-email">Email</label>
           <input id="si-email" type="email" autoComplete="email" required autoFocus value={form.email} onChange={set("email")} placeholder="ban@email.com" />
           <label htmlFor="si-pw">Mật khẩu <button type="button" className="au-link right" onClick={() => setTab("forgot")}>Quên mật khẩu?</button></label>{pw("si-pw", "current-password")}
-          <button className="au-submit" disabled={busy}>{busy ? "Đang đăng nhập..." : "Đăng nhập"}</button>
+          <button className="au-submit" disabled={busy}>{busy ? "Đang đăng nhập..." : edu ? `Đăng nhập với tư cách ${teacher ? "giảng viên" : "sinh viên"}` : "Đăng nhập"}</button>
         </form>
       )}
       {tab === "forgot" && (sent
@@ -309,18 +330,20 @@ export function AuthPage({ space }) {
           </form>)}
       {tab === "signup" && !signupState.open && <div className="au-note">{signupState.why}</div>}
       {tab === "signup" && signupState.open && (
-        <form onSubmit={submit(async () => { if (isDemo) return actions.signUp(form.name, form.email); await actions.signUp(form.name, form.email, form.password); if (siteCfg.auth.sendVerify) backend.sendVerifyEmail?.().catch(() => {}); })}>
+        <form onSubmit={submit(enter(async () => { if (isDemo) return actions.signUp(form.name, form.email); await actions.signUp(form.name, form.email, form.password); if (siteCfg.auth.sendVerify || teacher) backend.sendVerifyEmail?.(teacher ? "/giang-vien" : undefined).catch(() => {}); }))}>
           <label htmlFor="su-name2">Họ tên</label>
           <input id="su-name2" required autoFocus value={form.name} onChange={set("name")} placeholder="Tên hiển thị" />
-          <label htmlFor="su-email2">Email</label>
+          {teacher && <><label htmlFor="su-school">Trường đang công tác</label><input id="su-school" required value={form.school} onChange={set("school")} autoComplete="organization" placeholder="Ví dụ: Đại học Văn Lang" /><label htmlFor="su-dept">Khoa / bộ môn <small>Không bắt buộc</small></label><input id="su-dept" value={form.dept} onChange={set("dept")} /></>}
+          <label htmlFor="su-email2">{teacher ? "Email công tác" : "Email"}</label>
           <input id="su-email2" type="email" autoComplete="email" required value={form.email} onChange={set("email")} placeholder="ban@email.com" />
           {!isDemo && <><label htmlFor="su-pw2">Mật khẩu (≥ 6 ký tự)</label>{pw("su-pw2", "new-password")}</>}
-          <button className="au-submit" disabled={busy}>{busy ? "Đang tạo..." : "Tạo tài khoản"}</button>
+          {teacher && <p className="au-hint">ONTA xác minh hồ sơ trước khi mở trang giảng viên. Trang giảng viên miễn phí.</p>}
+          <button className="au-submit" disabled={busy}>{busy ? "Đang tạo..." : teacher ? "Tạo tài khoản giảng viên" : "Tạo tài khoản"}</button>
         </form>
       )}
       {tab === "demo" && isDemo && (
-        <div className="au-demo">{backend.demoUsers().map(u => (
-          <button key={u.id} disabled={busy} onClick={() => { setBusy(true); actions.signInDemo(u.id).finally(() => setBusy(false)); }}>
+        <div className="au-demo">{backend.demoUsers().filter(u => !edu || /giảng viên/i.test(u.hint || "") === teacher).map(u => (
+          <button key={u.id} disabled={busy} onClick={() => { setBusy(true); enter(() => actions.signInDemo(u.id))().finally(() => setBusy(false)); }}>
             <Avatar name={u.name} id={u.id} size={34} /><span><b>{u.name}</b><small>{u.hint || u.email}</small></span><em>→</em>
           </button>))}
         </div>
