@@ -4830,12 +4830,15 @@ return `<div class="v36-head"><b>${esc(g.name)}${f==='all'?'':' · '+hmKind[f]}<
 function hmMine(all){let a=all.flatMap(x=>x.rows).filter(r=>r.t.owner===s.role&&r.kind!=='done').sort((p,q)=>(tpISO(p.t.date)||'9999').localeCompare(tpISO(q.t.date)||'9999'));
 return `<section class="h6-panel"><div class="h6-section"><h2>Việc của tôi <span class="h6-smallcount">${a.length}</span></h2><button class="h6-link" onclick="go('mine')">Xem tất cả ${d4Icon('arrow')}</button></div><div>${a.slice(0,4).map(r=>hmTask(r,false)).join('')||'<p class="v36-empty">Bạn không có việc nào đang mở.</p>'}</div></section>`}
 function hmNews(){let a=n23Rows().filter(n=>n.fresh);return `<section class="h6-panel"><div class="h6-section"><h2>Thông báo mới <span class="h6-smallcount">${a.length}</span></h2><button class="h6-link" onclick="go('notifications')">Xem tất cả ${d4Icon('arrow')}</button></div><div>${a.slice(0,3).map(n=>`<button class="v36-task" data-g="${n.g.id}" data-id="${esc(n.id)}" onclick="n23Open(Number(this.dataset.g),this.dataset.id)"><span><b>${esc(n.title)}</b><small>${esc(n.g.name)} · ${esc(n.detail||'')}</small></span><span>›</span></button>`).join('')||'<p class="v36-empty">Bạn đã đọc hết thông báo.</p>'}</div></section>`}
-roleHome=function(){let h=v36HomeBase();if(d11UI.page!=='all'||g26Join)return h;let panel=v36Dashboard();if(!panel)return h;
-let all=v36Data(),leads=all.some(x=>x.manager),box=document.createElement('template');box.innerHTML=h;let c=box.content,q=k=>c.querySelector(k);
+roleHome=function(){let h=v36HomeBase();if(d11UI.page!=='all'||g26Join)return h;let all=v36Data(),leads=all.some(x=>x.manager),mixed=leads&&all.some(x=>!x.manager);if(!mixed)v36UI.scope='all';
+let panel=v36Dashboard();if(!panel)return h;
+let box=document.createElement('template');box.innerHTML=h;let c=box.content,q=k=>c.querySelector(k);
 // Bỏ các khối lặp lại đúng thông tin đã có ở Tổng quan công việc
 c.querySelectorAll('.role22-scope,.u13-progress,.d11-urgent,.role22-member-panel').forEach(e=>e.remove());
 let head=q('.h6-head');if(!head)return h;head.insertAdjacentHTML('afterend',panel);
 let p=head.querySelector('p');if(p){let m=all.filter(x=>x.manager).length,t=all.length-m;p.textContent=[m?'Nhóm trưởng '+m+' nhóm':'',t?'Thành viên '+t+' nhóm':''].filter(Boolean).join(' · ')}
+// Nút lọc vai trò: chỉ có ích khi vừa quản lý nhóm này vừa là thành viên nhóm kia
+let rs=q('.v36-panel>.v36-head .v36-switch');if(rs){if(!mixed)rs.remove();else [...rs.children].forEach((b,i)=>b.append(' ('+(i?all.filter(x=>x.manager===(i===1)).length:all.length)+')'))}
 let sw=q('.v36-sub .v36-switch');if(sw)sw.innerHTML=`<button onclick="s.drawer='createGroup';render()">+ Tạo nhóm</button>`;
 let x=v36UI.group!==null&&all.find(x=>x.g.id===v36UI.group),d=q('#v36-detail');if(x&&d)d.innerHTML=hmGroup(x);
 if(!x&&d)d.querySelectorAll('.v36-task small').forEach(e=>{e.textContent=e.textContent.replace(/Hạn (\S+)$/,(m,v)=>hmWhen({date:v==='—'?'':v}))});
