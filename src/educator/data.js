@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "../context/AppContext.jsx";
 import { assignForGroup, classGroups, receives, reviewRows, waitingFor } from "../lib/edu.js";
 import { nowIso } from "../lib/utils.js";
+import { saveBlob } from "../lib/fileStore.js";
 
 /** Theo dõi nhiều bản ghi cùng lúc; tự thêm / bỏ khi danh sách khoá đổi. */
 function useMany(keys, watch) {
@@ -50,6 +51,7 @@ export function useEducatorData() {
   const go = async (fn, ok) => { try { const r = await fn(); if (ok) notify(ok, "success"); return r ?? true; } catch (e) { notify(e?.message || "Chưa lưu được. Hãy thử lại.", "error"); return false; } };
   const tell = (cid, pid, kind) => backend.eduNotify(cid, pid, kind);
   const acts = {
+    download: (cid, pid, f) => go(async () => { const r = await backend.eduDownloadFile(cid, pid, f.id); saveBlob(r.blob, r.name); }),
     createClass: d => go(() => backend.eduCreateClass(user, { ...d, teacherName: educator.name, school: educator.school })),
     updateClass: (cls, patch, ok) => go(() => backend.eduUpdateClass(cls, patch), ok),
     approve: (x, link, rid) => go(async () => {

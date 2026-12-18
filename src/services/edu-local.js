@@ -2,6 +2,7 @@
 import { classCode, progressOf } from "../lib/edu.js";
 import { addDays, todayStr } from "../lib/date.js";
 import { uid, nowIso } from "../lib/utils.js";
+import { fileToBase64, base64ToBlob, idbPut, idbGet } from "../lib/fileStore.js";
 
 const V4_DAY = "2026-12-10"; // ngày của bản demo V4 (khung giao diện sinh viên)
 const NAMES = ["Minh Thư", "Minh Phương", "Ngọc Anh", "Thanh Đa", "Hoài My", "Công Định", "Gia Bảo", "Khánh Linh", "Quốc Huy", "Thảo Vy", "Nhật Nam", "Bảo Trân"];
@@ -89,6 +90,9 @@ export function eduLocal(h) {
     async eduPatchItem(cid, pid, id, patch) { Object.assign(box(cid, pid)[id], h.clone(patch)); await done(); },
     async eduReply(cid, pid, id, reply, patch = {}) { const n = box(cid, pid)[id]; n.replies = [...(n.replies || []), h.clone(reply)]; Object.assign(n, patch); await done(); },
     async eduDeleteItem(cid, pid, id) { delete box(cid, pid)[id]; await done(); },
+    // Bản demo: file giữ trong IndexedDB của trình duyệt
+    async eduUploadFile(cid, pid, file, by) { const id = uid("f"), info = { name: file.name || "bai-lam", type: file.type || "application/octet-stream", size: file.size }; await idbPut(`edu/${cid}/${pid}/${id}`, { ...info, by, data: await fileToBase64(file) }); return { id, ...info }; },
+    async eduDownloadFile(cid, pid, id) { const f = await idbGet(`edu/${cid}/${pid}/${id}`); if (!f) throw new Error("File không còn trên trình duyệt này. Bản demo chỉ giữ file ở máy đã gửi."); return { name: f.name, blob: base64ToBlob(f.data, f.type) }; },
     async eduProgress(list) { const e = E(); return Object.fromEntries(list.filter(x => e.groups[x.pid]).map(x => { const g = e.groups[x.pid]; return [x.pid, progressOf({ ...h.clone(g), today: e.today, at: g.at || nowIso() })]; })); },
     async eduNotify() { return { ok: false, demo: true }; },
     /** Khung V4 của bản demo gửi sang: nhóm, việc, thành viên hiện có */

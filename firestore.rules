@@ -568,9 +568,12 @@ service cloud.firestore {
               || (request.resource.data.kind == 'note' && request.resource.data.from == 'teacher' && request.resource.data.by == request.auth.uid)))
             || (isLeader(pid) && request.resource.data.by == request.auth.uid && (
               (request.resource.data.kind == 'sub' && request.resource.data.status == 'received'
-                && request.resource.data.keys().hasOnly(['kind', 'aid', 'aTitle', 'due', 'title', 'url', 'message', 'version', 'status', 'by', 'byName', 'at'])
+                && request.resource.data.keys().hasOnly(['kind', 'aid', 'aTitle', 'due', 'title', 'url', 'file', 'message', 'version', 'status', 'by', 'byName', 'at'])
                 && str(request.resource.data.title, 160) && str(request.resource.data.message, 2000)
-                && request.resource.data.url.matches('https://.*') && request.resource.data.url.size() <= 1000)
+                && ((request.resource.data.url.matches('https://.*') && request.resource.data.url.size() <= 1000)
+                  || (request.resource.data.url == '' && request.resource.data.file is map
+                    && str(request.resource.data.file.id, 40) && str(request.resource.data.file.name, 200)
+                    && exists(/databases/$(database)/documents/classes/$(cid)/links/$(pid)/files/$(request.resource.data.file.id)))))
               || (request.resource.data.kind == 'note' && request.resource.data.from == 'group' && str(request.resource.data.text, 4000)))));
           allow update: if linkApproved(cid, pid) && classOpen(cid) && (
             (teaches(cid) && (
@@ -583,6 +586,20 @@ service cloud.firestore {
               && request.resource.data.replies[resource.data.replies.size()].from == 'group'
               && request.resource.data.replies[resource.data.replies.size()].by == request.auth.uid));
           allow delete: if teaches(cid) && resource.data.kind == 'assign';
+        }
+        // File bài gửi xin góp ý: nhóm trưởng tải lên (tối đa 5 MB, chia mẩu); giảng viên và cả nhóm tải về
+        match /files/{fid} {
+          allow read: if (teaches(cid) || isMember(pid)) && linkApproved(cid, pid);
+          allow create: if isLeader(pid) && linkApproved(cid, pid) && classOpen(cid) && request.resource.data.by == request.auth.uid
+            && str(request.resource.data.name, 200) && request.resource.data.size is int && request.resource.data.size <= 5242880
+            && request.resource.data.chunks is int && request.resource.data.chunks <= 10;
+          allow update, delete: if false;
+          match /chunks/{n} {
+            allow read: if (teaches(cid) || isMember(pid)) && linkApproved(cid, pid);
+            allow create: if isLeader(pid) && request.resource.data.data is string && request.resource.data.data.size() <= 700000
+              && get(/databases/$(database)/documents/classes/$(cid)/links/$(pid)/files/$(fid)).data.by == request.auth.uid;
+            allow update, delete: if false;
+          }
         }
       }
     }

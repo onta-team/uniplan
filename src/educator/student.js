@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { isCode, safeUrl, subsOf } from "../lib/edu.js";
 import { nowIso } from "../lib/utils.js";
+import { fileProblem, saveBlob } from "../lib/fileStore.js";
 
 /** { pid: { links: [...], items: { cid: [...] } } } của các nhóm mình đang ở. */
 export function useStudentEdu(backend, pids) {
@@ -33,6 +34,11 @@ const DONE = { join: "Đã gửi yêu cầu. Chờ giảng viên nhận nhóm v�
 export async function runStudentEdu(backend, m, { project, user, lead, data }) {
   if (m.op === "find") { try { return { eduFound: isCode(m.code) ? await backend.eduFindClass(m.code) : null }; } catch (e) { return { eduResult: { ok: false, op: "find", text: e?.message || "Chưa tìm được lớp. Hãy thử lại." } }; } }
   const { op, cid } = m, fail = text => ({ eduResult: { ok: false, op, text } });
+  if (op === "dl") {
+    if (!project) return fail("Bạn không ở trong nhóm này.");
+    try { const r = await backend.eduDownloadFile(cid, project.id, String(m.id || "")); saveBlob(r.blob, r.name); return { eduResult: { ok: true, op, text: "Đang tải file xuống." } }; }
+    catch (e) { return fail(e?.message || "Chưa tải được file. Hãy thử lại."); }
+  }
   if (!project || !lead) return fail("Chỉ nhóm trưởng thực hiện được thao tác này.");
   const pid = project.id, by = user.id, byName = String(user.name || "").slice(0, 80), at = nowIso(), items = data?.items?.[cid] || [], str = (v, n) => String(v || "").trim().slice(0, n);
   try {
@@ -43,9 +49,11 @@ export async function runStudentEdu(backend, m, { project, user, lead, data }) {
       await backend.eduRequestLink(found, project, user, str(m.rid, 40)); backend.eduNotify(found.cid, pid, "link");
     } else if (op === "leave") await backend.eduLeaveClass(cid, pid);
     else if (op === "sub") {
-      const a = items.find(i => i.kind === "assign" && i.aid === m.aid), url = safeUrl(m.url), title = str(m.title, 160);
-      if (!a || !url || !title) return fail("Chọn đề bài, đặt tên phần bài và dán link https.");
-      await backend.eduPutItem(cid, pid, "", { kind: "sub", aid: a.aid, aTitle: a.title, due: a.due || "", title, url, message: str(m.message, 2000), version: subsOf(items, a.aid).length + 1, status: "received", by, byName, at }); backend.eduNotify(cid, pid, "sub");
+      const a = items.find(i => i.kind === "assign" && i.aid === m.aid), file = typeof Blob !== "undefined" && m.file instanceof Blob ? m.file : null, url = file ? "" : safeUrl(m.url), title = str(m.title, 160);
+      if (!a || !title || (!url && !file)) return fail("Chọn đề bài, đặt tên phần bài và chọn file bài làm.");
+      if (file && fileProblem(file)) return fail(fileProblem(file));
+      const f = file ? await backend.eduUploadFile(cid, pid, file, by) : null;
+      await backend.eduPutItem(cid, pid, "", { kind: "sub", aid: a.aid, aTitle: a.title, due: a.due || "", title, url, ...(f ? { file: f } : {}), message: str(m.message, 2000), version: subsOf(items, a.aid).length + 1, status: "received", by, byName, at }); backend.eduNotify(cid, pid, "sub");
     } else if (op === "ask") {
       if (!str(m.text, 4000)) return fail("Nhập câu hỏi cho giảng viên.");
       await backend.eduPutItem(cid, pid, "", { kind: "note", from: "group", by, byName, aid: "", target: str(m.target, 160), text: str(m.text, 4000), at, replies: [] }); backend.eduNotify(cid, pid, "reply");

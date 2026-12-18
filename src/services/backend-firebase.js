@@ -885,6 +885,22 @@ export const backend = {
   async eduPutItem(cid, pid, id, data) { const col = collection(fs, "classes", cid, "links", pid, "items"), ref = id ? doc(col, id) : doc(col); await guard(setDoc(ref, data)); return ref.id; },
   async eduPatchItem(cid, pid, id, patch) { await guard(updateDoc(doc(fs, "classes", cid, "links", pid, "items", id), patch)); },
   async eduReply(cid, pid, id, reply, patch = {}) { await guard(updateDoc(doc(fs, "classes", cid, "links", pid, "items", id), { replies: arrayUnion(reply), ...patch })); },
+  // File bài gửi giảng viên: classes/{cid}/links/{pid}/files/{id} + mẩu base64, giống file nộp bài
+  async eduUploadFile(cid, pid, file, by) {
+    const parts = splitChunks(await fileToBase64(file)), base = ["classes", cid, "links", pid, "files"];
+    const info = { name: String(file.name || "bai-lam").slice(0, 200), type: String(file.type || "application/octet-stream").slice(0, 100), size: file.size };
+    const ref = await guard(addDoc(collection(fs, ...base), { ...info, chunks: parts.length, by, at: nowIso() }));
+    for (const [i, data] of parts.entries()) await guard(setDoc(doc(fs, ...base, ref.id, "chunks", String(i)), { data }));
+    return { id: ref.id, ...info };
+  },
+  async eduDownloadFile(cid, pid, id) {
+    const base = ["classes", cid, "links", pid, "files", id], meta = await guard(getDoc(doc(fs, ...base)));
+    if (!meta.exists()) throw new Error("File không còn trong ONTA.");
+    const snap = await guard(getDocs(collection(fs, ...base, "chunks"))), m = meta.data();
+    const parts = snap.docs.sort((a, b) => Number(a.id) - Number(b.id)).map(d => d.data().data);
+    if (parts.length !== m.chunks) throw new Error("File chưa tải lên đủ, hãy nhờ nhóm gửi lại.");
+    return { name: m.name, blob: base64ToBlob(parts.join(""), m.type) };
+  },
   async eduDeleteItem(cid, pid, id) { await guard(deleteDoc(doc(fs, "classes", cid, "links", pid, "items", id))); },
   /** Tiến độ do máy chủ đọc và lọc (không có quỹ, đấu thầu, bản nháp). list: [{cid, pid}] → { pid: progress } */
   async eduProgress(list) { return list.length ? (await callEdu({ mode: "progress", list })).data : {}; },

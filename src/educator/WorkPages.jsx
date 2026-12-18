@@ -142,7 +142,7 @@ function ReviewPage({ r, x, data }) {
           <section className="gv-card"><h2>{cur ? "Bài nhóm gửi" : "Nhóm chưa gửi bài"}</h2>
             {cur ? r.versions.slice().reverse().map((v, i) => (
               <article className={`gv-ver ${i ? "" : "now"}`} key={v.id}>
-                <div className="gv-card-h"><div><b>{v.title}</b><small>Bản {v.version} · {v.byName} gửi {when(v.at)} · <Late sub={v} /></small></div><a className={`gv-btn ${i ? "" : "pri"}`} href={v.url} target="_blank" rel="noopener noreferrer"><Ic n="link" s={16} />Mở bài</a></div>
+                <div className="gv-card-h"><div><b>{v.title}</b><small>Bản {v.version} · {v.byName} gửi {when(v.at)} · <Late sub={v} /></small></div>{v.file ? <button className={`gv-btn ${i ? "" : "pri"}`} title={v.file.name} onClick={() => data.acts.download(r.cls.id, r.g.pid, v.file)}><Ic n="download" s={16} />Tải bài</button> : <a className={`gv-btn ${i ? "" : "pri"}`} href={v.url} target="_blank" rel="noopener noreferrer"><Ic n="link" s={16} />Mở bài</a>}</div>
                 {v.message && <p className="gv-ask gv-pre"><b>Nhóm hỏi</b>{v.message}</p>}
                 {v.feedback && <div className="gv-fb"><b>{v.status === "revision" ? "Bạn yêu cầu sửa" : "Nhận xét của bạn"}{v.part && ` · ${v.part}`}</b><p className="gv-pre">{v.feedback}</p></div>}
               </article>))

@@ -7,7 +7,7 @@ import { formatDate } from "../lib/date.js";
 const PATH = {
   home: "m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1V10Z", class: "M4 5h16v12H4V5Zm5 16h6M12 17v4", chat: "M4 5h16v12H9l-5 4V5Zm4 4h8M8 13h5", plus: "M12 5v14M5 12h14", search: "M10 16a6 6 0 1 0 0-12 6 6 0 0 0 0 12Zm5-1 5 5",
   back: "m15 6-6 6 6 6", right: "m9 6 6 6-6 6", alert: "M12 3 2.5 20h19L12 3Zm0 6v5m0 3v.1", check: "m5 12 4 4L19 6", copy: "M9 9h11v11H9V9Zm-4 6H4V4h11v1", link: "M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1m2 4a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1",
-  file: "M6 3h8l4 4v14H6V3Zm8 0v5h4M9 13h6m-6 4h6", group: "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-6 9c0-3 3-5 6-5s6 2 6 5M16 5a3 3 0 0 1 0 6m2 9c0-2-1-4-3-5", x: "M6 6l12 12M18 6 6 18", down: "M12 4v11m-5-5 5 5 5-5M4 20h16", clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-14v5l3 2", refresh: "M20 11a8 8 0 1 0-2 6m2 3v-4h-4", swap: "M7 4 3 8l4 4M3 8h14m0 4 4 4-4 4m4-4H7", out: "M15 4h4v16h-4M10 8l-4 4 4 4m-4-4h11"
+  download: "M12 4v11m-5-5 5 5 5-5M5 20h14", file: "M6 3h8l4 4v14H6V3Zm8 0v5h4M9 13h6m-6 4h6", group: "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-6 9c0-3 3-5 6-5s6 2 6 5M16 5a3 3 0 0 1 0 6m2 9c0-2-1-4-3-5", x: "M6 6l12 12M18 6 6 18", down: "M12 4v11m-5-5 5 5 5-5M4 20h16", clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-14v5l3 2", refresh: "M20 11a8 8 0 1 0-2 6m2 3v-4h-4", swap: "M7 4 3 8l4 4M3 8h14m0 4 4 4-4 4m4-4H7", out: "M15 4h4v16h-4M10 8l-4 4 4 4m-4-4h11"
 };
 export const Ic = ({ n, s = 18 }) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={PATH[n]} /></svg>;
 export const Tag = ({ tone = "mute", children }) => <span className={`gv-tag ${tone}`}>{children}</span>;
