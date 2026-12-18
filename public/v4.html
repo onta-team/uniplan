@@ -357,7 +357,7 @@ html.mb #onta .topactions{gap:6px;flex:none}
 html.mb #onta .ox-find{width:40px;height:40px;padding:0;justify-content:center;font-size:0}
 html.mb #onta .ox-find span{display:none}
 html.mb #onta .top .bell,html.mb #onta .ox-help{display:none}
-html.mb #onta .content{padding:14px 14px calc(84px + env(safe-area-inset-bottom,0px));max-width:none;overflow-wrap:anywhere}
+html.mb #onta .content{padding:14px 14px calc(84px + env(safe-area-inset-bottom,0px));max-width:none;overflow-wrap:break-word}
 html.mb #onta .content input,html.mb #onta .content select,html.mb #onta .content textarea{font-size:16px}
 html.mb .tour-dock{bottom:calc(76px + env(safe-area-inset-bottom,0px))!important;right:10px!important;left:10px!important;width:auto!important}
 
@@ -429,6 +429,18 @@ html.mb #onta .content .actions{flex-wrap:wrap}
 html.mb #onta .content table{max-width:100%}
 html.mb #onta .tp-toolbar{flex-wrap:wrap}html.mb #onta .tp-toolbar .actions{flex:1 1 100%;min-width:0;max-width:100%}
 html[data-theme="dark"] .mb-gi[style]{color:#16365f!important}html[data-theme="dark"] .mb-plus{background:#1d3352!important;color:#8fc0f5!important}
+/* Gọn hơn trên điện thoại (rà 17/12) */
+html.mb #onta .v36-switch{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+html.mb #onta .v36-switch::-webkit-scrollbar{display:none}
+html.mb #onta .v36-switch>*{flex:none}
+html.mb #onta .v36-kpis>.v36-kpi:last-child:nth-child(odd){grid-column:1/-1}
+html.mb #onta .gm-hero{flex-wrap:wrap;gap:12px}
+html.mb #onta .gm-hero .gm-grow{flex:1 1 0;min-width:0}
+html.mb #onta .gm-hero h1{font-size:22px;line-height:1.25}
+html.mb #onta .gm-hero>.btn{flex:1 1 100%;justify-content:center;min-height:44px}
+html.mb #onta .ed-tabs{scrollbar-width:none}
+html.mb #onta .ed-tabs .tab{flex:none}
+html.mb #onta .ws-sheet{min-height:0}html.mb #onta .ws-paper{min-height:260px}
 .dual-connection{display:none!important}.ox-brand{display:flex;align-items:center;gap:9px;color:#fff;padding:0 8px;margin-bottom:23px}.ox-brand svg{width:30px;height:30px;flex-shrink:0}.ox-brand b{display:block;font-size:20px;font-weight:800;letter-spacing:.5px;line-height:1.05}.ox-brand small{display:block;font-size:12px;color:#bfcdde;margin-top:2px}@media(max-width:620px){.ox-brand{padding:0;justify-content:center}.ox-brand div{display:none}}.ox-start{margin:14px 0 4px;padding:22px 18px;border:2px dashed #94b9e4;border-radius:14px;background:#ecf4fe;text-align:center}.ox-start-ic{width:46px;height:46px;margin:0 auto 10px;border-radius:50%;background:#1f64ad;color:#fff;font-size:26px;line-height:44px;font-weight:600}.ox-start b{display:block;font-size:17px;color:#182d49}.ox-start p{margin:6px auto 14px;max-width:340px;color:#536478;font-size:13.5px;line-height:1.5}.ox-start-btn{background:#1f64ad;color:#fff;border:0;border-radius:10px;padding:11px 20px;font-weight:700;font-size:14.5px;cursor:pointer}.ox-start-btn:hover{background:#1f64ad}.ox-code{margin:14px 0 6px;padding:14px;border-radius:12px;background:#e8f2fd;border:1px solid #c1d8f3;text-align:center;font:800 28px/1.2 ui-monospace,Consolas,monospace;letter-spacing:6px;color:#182d49}.ox-link{font-size:12.5px;color:#536478;word-break:break-all;text-align:center;margin-bottom:12px}.ox-help{position:relative}.ox-help-btn{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;border:2px solid #1f2a44;background:transparent;color:#1f2a44;font-weight:800;font-size:15px;cursor:pointer}.ox-help-pop{display:none;position:absolute;right:0;top:calc(100% + 8px);width:min(340px,90vw);background:#fff;border:1px solid #d8e4f2;border-radius:12px;box-shadow:0 12px 32px #15223424;padding:12px 14px;z-index:60;text-align:left}.ox-help.open .ox-help-pop{display:block}.ox-help-h{padding-bottom:8px;border-bottom:1px solid #eef1f6;margin-bottom:6px}.ox-help-h b,.ox-help-h small{display:block}.ox-help-h b{font-size:14.5px;color:#1f2a44}.ox-help-h small{color:#8590a8;font-size:12px}.ox-help-pop ol{margin:6px 0 2px;padding-left:20px;line-height:1.5;font-size:13px;color:#33405a}.ox-help-pop li{margin-bottom:6px}.role22-test,.r-demo,.nf-demo,.sa-demo,.hd-roles,.dual-connection,#tourDock,#tourAuth,.pl-samples{display:none!important}
 .side{background:linear-gradient(180deg,#2b7fe0 0%,#2270cf 55%,#1c62bd 100%);color:#eaf3ff}
 .side .section,.side .sublogo,.side .ox-brand small,.side .white-muted,.sidebottom .nav{color:#d3e5ff}
@@ -5298,7 +5310,8 @@ const MB_IC={
 };
 const mbSvg=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${MB_IC[k]}</svg>`;
 const mbSide=()=>document.querySelector('#onta aside.side');
-function mbInGroup(){return !!mbSide()?.querySelector('.nested .nav.active')}
+function mbNestedOn(){let n=mbSide()?.querySelector('.nested .nav.active')?.closest('.nested');return n&&n.previousElementSibling?.classList.contains('group')?n:null}
+function mbInGroup(){return !!mbNestedOn()}
 function mbTab(){if(mbOpen)return mbOpen;let p=s.page;if(p==='home')return 'home';if(p==='mine')return 'mine';if(p==='notifications')return 'inbox';if(mbInGroup())return 'groups';return 'me'}
 function mbUnread(){let n=document.querySelector('#onta .nf-count');return n?n.textContent.trim():''}
 function mbNavHtml(){
@@ -5353,7 +5366,7 @@ function mbSheet(k){if(mbOpen===k)return mbClose();mbOpen=k;mbSync();setTimeout(
 function mbClose(quiet){if(!mbOpen)return;mbOpen='';mbSync();if(!quiet)document.querySelector('#mbNav .on')?.focus()}
 function mbGbar(){
   let c=document.querySelector('#onta .content'),side=mbSide();if(!c||!side||c.querySelector('.mb-gbar'))return;
-  let nested=side.querySelector('.nested .nav.active')?.closest('.nested');if(!nested)return;
+  let nested=mbNestedOn();if(!nested)return;
   let g=nested.previousElementSibling,icon=g?.querySelector('.groupicon'),name=g?.querySelector('b')?.textContent||'Nhóm';
   let chips=[...nested.querySelectorAll('.nav')].map(el=>{let i=mbRef(el),pg=(/,\s*'(\w+)'\)/.exec(el.getAttribute('onclick')||'')||[])[1],on=pg?pg===s.page:el.classList.contains('active'),badge=el.querySelector('.ed-n,.ax-navcount')?.textContent?.trim();return `<button type="button" class="${on?'on':''}" ${on?'aria-current="page"':''} onclick="mbHit(${i})">${esc(el.querySelector('span')?.textContent||'')}${badge?`<em>${esc(badge)}</em>`:''}</button>`}).join('');
   c.insertAdjacentHTML('afterbegin',`<div class="mb-gbar"><button type="button" class="mb-gname" onclick="mbSheet('groups')" aria-label="Đổi nhóm, đang xem ${esc(name)}"><i class="mb-gi" style="background:${icon?.style.background||'#dce8f4'}">${esc(icon?.textContent||'')}</i><b>${esc(name)}</b><span>Đổi nhóm ⌄</span></button><nav class="mb-chips" aria-label="Mục trong nhóm">${chips}</nav></div>`);
