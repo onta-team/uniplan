@@ -16,8 +16,7 @@ Tài liệu gốc cho phần thu phí. Mọi thay đổi về gói, giá, trạn
 | | Free | Plus | Pro |
 |---|---|---|---|
 | Ý nghĩa | Tôi tự làm, ONTA giúp quản lý | Giảm thời gian học, sửa và làm bài | Giảm thời gian tổng hợp, kiểm tra, sửa và bàn giao |
-| Giá dự kiến (tháng) | 0đ | 29.000đ/nhóm | 79.000đ/nhóm |
-| Giá theo mùa (chỉ nghiên cứu, **chưa** bán) | — | 69.000đ/nhóm/4 tháng | 199.000đ/nhóm/4 tháng |
+| Giá (đã gồm VAT 10%) | 0đ | 39.000đ/người/tháng hoặc 119.000đ/4 tháng | 179.000đ/nhóm/4 tháng (50 nhóm đầu 139.000đ), tối đa 15 người |
 
 ## 2. Thu phí theo nhóm – `billingWorkspaceId`
 

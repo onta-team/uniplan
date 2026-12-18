@@ -469,7 +469,7 @@ export function PricingPage() {
             return (
               <div key={c.id} className={`pz-card ${c.id}`}>
                 <div className="pz-card-h"><b>ONTA {t.name}</b><span className={`pz-badge ${c.id}`}><PzIc n={c.id === "free" ? "star" : c.id === "plus" ? "shield" : "crown"} size={14} /> {c.badge.replace("★ ", "")}</span></div>
-                <div className="pz-price">{t.price ? <>{formatVnd(t.price)}<small>{c.id === "plus" ? " /người /tháng" : " /nhóm /tháng"}</small></> : <>0đ<small> /mãi mãi</small></>}</div>
+                <div className="pz-price">{t.price ? <>{formatVnd(t.price)}<small> {t.per}</small>{c.id === "plus" ? <small className="pz-alt">hoặc {formatVnd(t.price4)}/4 tháng (~29.750đ/tháng)</small> : <small className="pz-alt"><s>{formatVnd(t.priceList)}</s> · giá ưu đãi 50 nhóm đầu · tối đa 15 người</small>}</> : <>0đ<small> /mãi mãi</small></>}</div>
                 <p className="pz-who">{c.id === "free" ? "Miễn phí cho mọi người, mọi nhóm" : c.id === "plus" ? "1 người mua – dùng ở mọi nhóm bạn tham gia" : "Nhóm trưởng mua – cả nhóm dùng chung, gồm toàn bộ Plus"}</p>
                 <p className="pz-lead"><PzIc n={c.id === "free" ? "shield" : c.id === "plus" ? "info" : "crown"} size={16} />{pc.planDesc?.[c.id] || c.lead}</p>
                 <ul className="pz-checks">{c.checks.map(x => <li key={x}>{x}</li>)}</ul>
@@ -494,7 +494,7 @@ export function PricingPage() {
         <h2>So sánh chi tiết các gói</h2>
         <div className="pz-table-w">
           <table className="pz-table">
-            <thead><tr><th>Tính năng</th>{["free", "plus", "pro"].map(id => <th key={id} className={id}><b>{TIERS[id].name}</b><small>{TIERS[id].price ? `${formatVnd(TIERS[id].price)}/${id === "plus" ? "người" : "nhóm"}` : "0đ"}</small></th>)}</tr></thead>
+            <thead><tr><th>Tính năng</th>{["free", "plus", "pro"].map(id => <th key={id} className={id}><b>{TIERS[id].name}</b><small>{TIERS[id].price ? `${formatVnd(TIERS[id].price)}${TIERS[id].per}` : "0đ"}</small></th>)}</tr></thead>
             <tbody>
               {COMPARE.map(([ic, group, rows]) => [
                 <tr key={group} className="pz-group"><td colSpan={4}><PzIc n={ic} size={18} /> {group}</td></tr>,

@@ -33,7 +33,7 @@ export default function ProPanel({ project, role, plan }) {
     <section className="prp prp-free" aria-label="Công cụ Pro">
       <div className="prp-h">
         <div><b>👑 Pro mở thêm 5 công cụ hoàn thiện bài nhóm</b><span>Nhóm đang dùng <b>Free</b>. Pro gắn theo nhóm – nhóm trưởng mua, mọi thành viên dùng chung (đã gồm Plus).</span></div>
-        {leader ? <button className="btn btn-primary btn-small" onClick={() => { jt("pro_panel_upgrade"); navigate(`/thanh-toan?tier=pro&group=${project.id}`); }}>Nâng nhóm lên Pro · 79.000đ/tháng</button>
+        {leader ? <button className="btn btn-primary btn-small" onClick={() => { jt("pro_panel_upgrade"); navigate(`/thanh-toan?tier=pro&group=${project.id}`); }}>Nâng nhóm lên Pro · 139.000đ/4 tháng</button>
           : <button className="btn btn-outline btn-small" onClick={() => navigate("/bang-gia")}>Xem bảng giá</button>}
       </div>
       <ul className="prp-grid">

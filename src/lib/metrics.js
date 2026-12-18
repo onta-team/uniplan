@@ -173,7 +173,7 @@ export function productHealth(events, now = Date.now(), days = 30) {
 }
 
 /** Kinh doanh: nhóm theo gói, tỷ lệ trả phí, MRR dự kiến theo gói còn hiệu lực (chưa có thanh toán thật). */
-export function business(groups = [], plans = {}, effectivePlan, prices = { plus: 29000, pro: 79000 }, today) {
+export function business(groups = [], plans = {}, effectivePlan, prices = { plus: 39000, pro: Math.round(139000 / 4) }, today) {
   const eff = groups.map(g => ({ g, p: effectivePlan(plans[g.bid], today), raw: plans[g.bid] }));
   const plus = eff.filter(x => x.p.tier === "plus").length, pro = eff.filter(x => x.p.tier === "pro").length;
   const expired = eff.filter(x => x.raw && x.raw.tier && x.raw.tier !== "free" && x.p.tier === "free").length;

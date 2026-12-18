@@ -118,7 +118,7 @@ function PlansInfo() {
   return (
     <section className="cc-card"><h3>Dịch vụ: Free, Plus, Pro – giới hạn và quyền sử dụng</h3>
       <div className="ad-table-w"><table className="ad-table"><thead><tr><th>Gói</th><th>Giá thu tiền</th><th>Tính theo</th><th>Số tính năng trả phí</th></tr></thead>
-        <tbody>{["free", "plus", "pro"].map(t => <tr key={t}><td><b>{TIERS[t].name}</b></td><td>{TIERS[t].price ? `${formatVnd(TIERS[t].price)}/tháng` : "0đ"}</td><td>{t === "plus" ? "Mỗi người (Education) · mỗi workspace (Work)" : t === "pro" ? "Mỗi nhóm / workspace" : "—"}</td><td>{feats.filter(f => f.tier === t).length}</td></tr>)}</tbody></table></div>
+        <tbody>{["free", "plus", "pro"].map(t => <tr key={t}><td><b>{TIERS[t].name}</b></td><td>{TIERS[t].price ? `${formatVnd(TIERS[t].price)}${TIERS[t].per}` : "0đ"}</td><td>{t === "plus" ? "Mỗi người (Education) · mỗi workspace (Work)" : t === "pro" ? "Mỗi nhóm / workspace" : "—"}</td><td>{feats.filter(f => f.tier === t).length}</td></tr>)}</tbody></table></div>
       <details><summary>Quyền sử dụng chi tiết ({feats.length} tính năng)</summary>
         <div className="ad-table-w"><table className="ad-table"><thead><tr><th>Tính năng</th><th>Gói tối thiểu</th><th>Trạng thái</th></tr></thead><tbody>{feats.map(f => <tr key={f.id}><td>{f.name || f.title || f.id}</td><td>{TIERS[f.tier].name}</td><td>{STATUS_LABEL[f.status] || f.status}</td></tr>)}</tbody></table></div>
       </details>

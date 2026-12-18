@@ -110,5 +110,5 @@ test("hiệu quả: hoàn thành, Rescue giải quyết, thời gian đến khi 
 test("kinh doanh: MRR dự kiến theo gói còn hiệu lực", () => {
   const eff = raw => (raw && raw.until >= "2026-11-10" ? { tier: raw.tier } : { tier: "free" });
   const b = business([{ bid: "a" }, { bid: "b" }, { bid: "c" }, { bid: "d" }], { a: { tier: "plus", until: "2026-12-01" }, b: { tier: "pro", until: "2026-12-01" }, c: { tier: "pro", until: "2026-10-01" } }, eff, undefined, "2026-11-10");
-  assert.deepEqual([b.free, b.plus, b.pro, b.mrr, b.expired, b.paidRate], [2, 1, 1, 108000, 1, 50]);
+  assert.deepEqual([b.free, b.plus, b.pro, b.mrr, b.expired, b.paidRate], [2, 1, 1, 73750, 1, 50]);
 });

@@ -119,7 +119,7 @@ export default function MetricsAdmin({ groups, plans = {}, users = [] }) {
         <div className="mt-cards">
           <Tile label="Nhóm Free / Plus / Pro" value={`${biz.free} / ${biz.plus} / ${biz.pro}`} sub={`tổng ${biz.total} nhóm & workspace`} />
           <Tile label="Tỷ lệ trả phí" value={pctText(biz.paidRate)} sub="nhóm đang có gói Plus/Pro còn hiệu lực" ask="Free → Paid conversion." />
-          <Tile label="MRR dự kiến" value={vnd(biz.mrr)} sub="29.000đ × Plus + 79.000đ × Pro" ask="Chỉ tính gói còn hiệu lực, không tính lượt bấm Nâng cấp." />
+          <Tile label="MRR dự kiến" value={vnd(biz.mrr)} sub="39.000đ × Plus + 34.750đ × Pro (139.000đ/4 tháng)" ask="Chỉ tính gói còn hiệu lực, không tính lượt bấm Nâng cấp." />
           <Tile label="Gói đã hết hạn" value={biz.expired} sub="từng trả phí, nay về Free" ask="Dấu hiệu huỷ gói (churn)." />
           <div className="mt-card mt-note"><small>Lưu ý</small><p className="mt-how">Gói có thể đến từ thanh toán SePay (tự động) hoặc admin cấp tay. Doanh thu thật đã nhận xem ở tab Thanh toán.</p></div>
         </div>

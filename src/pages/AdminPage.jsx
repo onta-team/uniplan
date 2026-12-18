@@ -147,7 +147,7 @@ function PlanSheet({ group, sub, onClose, onSave }) {
         <label className="ad-lbl">Gói</label>
         <div className="ad-seg ad-tiers">{["plus", "pro"].map(t => <button key={t} className={tier === t ? "on" : ""} onClick={() => setTier(t)}>{TIERS[t].name} · {TIERS[t].price.toLocaleString("vi-VN")}đ/tháng</button>)}</div>
         <label className="ad-lbl">Ghi chú (lý do, mã chuyển khoản…)</label>
-        <input value={note} onChange={e => setNote(e.target.value)} placeholder="VD: CK Vietcombank 79.000đ ngày 01/11" maxLength={160} />
+        <input value={note} onChange={e => setNote(e.target.value)} placeholder="VD: CK Vietcombank 139.000đ ngày 01/11" maxLength={160} />
         <label className="ad-lbl">Cấp hoặc gia hạn {name} {cur.tier === tier && <em>– cộng tiếp từ {formatDate(cur.until)}</em>}{cur.tier !== "free" && cur.tier !== tier && <em>– đổi từ {tierOf(cur.tier).name}, tính lại từ hôm nay</em>}</label>
         <div className="ad-grants">
           <button disabled={busy} onClick={() => grant(30)}>+ 30 ngày</button>
@@ -485,7 +485,7 @@ export default function AdminPage() {
             {tab === "spaces" && <WorkspacesCenter groups={groupsSeg} biz={bizSeg} plans={data.plans} feedback={feedback} testGroups={segm.test} days={days} onPlan={setEditing} canPlan={canRevenue} />}
             {tab === "billing" && (
               <>
-                <div className="cc-h"><div><h1>Gói đăng ký & thanh toán</h1><p>Ba loại dữ liệu tách riêng: Subscription (workspace đăng ký gói nào, kỳ hạn) · Entitlement (quyền dùng tính năng – 07.4) · Payment (giao dịch, đối soát). Plus 29.000đ, Pro 79.000đ mỗi nhóm mỗi tháng.</p></div></div>
+                <div className="cc-h"><div><h1>Gói đăng ký & thanh toán</h1><p>Ba loại dữ liệu tách riêng: Subscription (workspace đăng ký gói nào, kỳ hạn) · Entitlement (quyền dùng tính năng – 07.4) · Payment (giao dịch, đối soát). Plus 39.000đ/tháng hoặc 119.000đ/4 tháng, Pro 179.000đ/4 tháng (50 nhóm đầu 139.000đ) mỗi nhóm mỗi tháng.</p></div></div>
                 <div className="ad-kpis">
                   {[["Tổng nhóm / workspace", stats?.total], ["Đang dùng Plus", stats?.plus], ["Đang dùng Pro", stats?.pro], ["Hết hạn trong ≤ 7 ngày", stats?.expiring]].map(([t, v], i) => (
                     <div key={t} className={i === 3 && v ? "warn" : ""}><small>{t}</small><b>{v ?? "—"}</b></div>

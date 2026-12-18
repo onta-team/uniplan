@@ -26,12 +26,12 @@ export const TIERS = {
     ]
   },
   plus: {
-    id: "plus", name: "Plus", rank: 1, price: 29000, tagline: "Nhận việc khó, có công cụ để bắt đầu và làm ra bài.",
+    id: "plus", name: "Plus", rank: 1, price: 39000, price4: 119000, per: "/người/tháng", tagline: "Nhận việc khó, có công cụ để bắt đầu và làm ra bài.",
     audience: "Thành viên nhận phần bài khó, chưa biết bắt đầu từ đâu hoặc chưa có nguồn.",
     value: "Mở đúng phần bài bạn được giao: có dàn ý, lưu nguồn và trích dẫn, tự kiểm tra trước khi nộp; khi kẹt có kế hoạch làm tiếp từng ngày."
   },
   pro: {
-    id: "pro", name: "Pro", rank: 2, price: 79000, tagline: "Không để trưởng nhóm phải tự gánh việc sửa và hoàn thiện bài chung.",
+    id: "pro", name: "Pro", rank: 2, price: 139000, priceList: 179000, per: "/nhóm/4 tháng", tagline: "Không để trưởng nhóm phải tự gánh việc sửa và hoàn thiện bài chung.",
     audience: "Trưởng nhóm cần đưa cả nhóm tới bản nộp cuối, kể cả khi có người bỏ dở.",
     value: "Khi nhóm thiếu người, thiếu nội dung hoặc bài bị yêu cầu sửa, ONTA giúp tiếp nhận công việc, phát hiện thiếu sót và đưa cả nhóm đến bản nộp cuối."
   }

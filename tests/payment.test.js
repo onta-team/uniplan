@@ -8,8 +8,11 @@ const tx = (o = {}) => ({ id: 92704, transferType: "in", transferAmount: 29000, 
 
 test("mã thanh toán và số tiền", () => {
   assert.match(newPaymentCode(), /^ONTA[A-Z0-9]{8}$/);
-  assert.equal(amountOf("plus", 3), 87000);
-  assert.equal(amountOf("pro", 1), 79000);
+  assert.equal(amountOf("plus", 1), 39000);
+  assert.equal(amountOf("plus", 4), 119000);
+  assert.equal(amountOf("plus", 3), 0); // không còn gói 3 tháng
+  assert.equal(amountOf("pro", 4), 139000); // ưu đãi 50 nhóm đầu
+  assert.equal(amountOf("pro", 1), 0);
   assert.equal(amountOf("free", 1), 0);
 });
 

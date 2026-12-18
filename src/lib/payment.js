@@ -4,8 +4,17 @@
 // Pro bật cho NHÓM (mọi thành viên dùng chung).
 import { billingKind } from "./plans.js";
 
-export const PRICES = { plus: 29000, pro: 79000 };
-export const MONTH_OPTIONS = [1, 3, 6];
+// Bảng giá 18/12/2026 (đã gồm VAT 10%): Plus 39.000đ/tháng hoặc 119.000đ/4 tháng (cá nhân);
+// Pro 179.000đ/nhóm/4 tháng – ưu đãi 139.000đ cho 50 nhóm đầu (PRO_EARLY: tắt khi đủ 50 nhóm).
+export const PRO_EARLY = true;
+export const PRO_LIST = 179000, PRO_EARLY_PRICE = 139000;
+export const PRICES = { plus: 39000, pro: PRO_EARLY ? PRO_EARLY_PRICE : PRO_LIST };
+export const PACKS = { plus: { 1: 39000, 4: 119000 }, pro: { 4: PRICES.pro } };
+export const monthOptions = tier => Object.keys(PACKS[tier] || {}).map(Number);
+export const MONTH_OPTIONS = monthOptions("plus");
+// Đơn tạo theo bảng giá cũ (Plus 29.000đ, Pro 79.000đ/tháng; 1/3/6 tháng) vẫn được nhận khi chuyển khoản sau.
+const LEGACY = { plus: 29000, pro: 79000 };
+const legacyOk = (tier, months, amount) => [1, 3, 6].includes(months) && LEGACY[tier] && amount === LEGACY[tier] * months;
 export const CODE_PREFIX = "ONTA";
 const DAY = 86400000;
 const dayNum = d => Math.round(new Date(`${d}T00:00:00Z`).getTime() / DAY);
@@ -24,7 +33,7 @@ export function newPaymentCode(rand = Math.random) {
   const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   return CODE_PREFIX + Array.from({ length: 8 }, () => A[Math.floor(rand() * A.length)]).join("");
 }
-export const amountOf = (tier, months) => (PRICES[tier] || 0) * months;
+export const amountOf = (tier, months) => PACKS[tier]?.[months] || 0;
 
 /**
  * Mọi mã có thể có trong giao dịch, theo thứ tự ưu tiên. Không tin hẳn vào trường `code` SePay tự tách
@@ -76,7 +85,7 @@ export function decidePayment({ tx, order, current, now = Date.now() }) {
   if (!order) return { action: "unmatched", reason: `Không tìm thấy đơn ${code}`, code };
   if (order.status === "paid") return { action: "duplicate", reason: "Đơn đã được thanh toán trước đó", code };
   if (order.kind === "user" && order.tier !== "plus") return { action: "underpaid", reason: "Gói cá nhân chỉ có Plus", code };
-  const need = amountOf(order.tier, order.months);
+  const need = legacyOk(order.tier, order.months, order.amount) ? order.amount : amountOf(order.tier, order.months);
   if (!need || order.amount !== need) return { action: "underpaid", reason: "Đơn có số tiền không hợp lệ", code };
   if (Number(tx.transferAmount) < need) return { action: "underpaid", reason: `Chuyển ${tx.transferAmount}đ, cần ${need}đ`, code };
   // Đang dùng Pro mà mua Plus: giữ Pro tới hết hạn cũ rồi cộng thời gian theo gói cao hơn – đơn giản: gói mới = gói cao hơn

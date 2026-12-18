@@ -9,7 +9,7 @@ import { navigate } from "../lib/router.js";
 import { getSpace } from "../lib/spaces.js";
 import { usePersonalPlan } from "../spaces/shared.jsx";
 import { TIERS, formatVnd, billingWorkspaceId, effectivePlan } from "../lib/plans.js";
-import { MONTH_OPTIONS, amountOf, newPaymentCode, qrUrl } from "../lib/payment.js";
+import { monthOptions, amountOf, newPaymentCode, qrUrl } from "../lib/payment.js";
 import { payConfig, isPaymentEnabled } from "../services/config.js";
 import { TopBar } from "./Public.jsx";
 import "./checkout.css";
@@ -128,6 +128,7 @@ export default function CheckoutPage({ query = {} }) {
   const [gid, setGid] = useState(query.group || "");
   useEffect(() => { if (query.group && !gid) setGid(query.group); }, [query.group]); // eslint-disable-line react-hooks/exhaustive-deps
   const [months, setMonths] = useState(1);
+  useEffect(() => { const ops = monthOptions(tier); if (!ops.includes(months)) setMonths(ops[0]); }, [tier]); // eslint-disable-line react-hooks/exhaustive-deps
   const [orderId, setOrderId] = useState("");
   const [order, setOrder] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -160,7 +161,7 @@ export default function CheckoutPage({ query = {} }) {
   const sum = order ? { name: order.groupName, tier: order.tier, months: order.months, amount: order.amount } : { name: group?.name || "Chưa chọn", tier, months, amount: amountOf(tier, months) };
   const kind = order ? (["project", "user"].includes(order.kind) ? "project" : "work") : group?.kind === "work" ? "work" : "project";
   const forSelf = order ? order.kind === "user" : group?.kind === "user";
-  const unit = t => (t === "plus" && kind !== "work" ? "/người/tháng" : "/nhóm/tháng");
+  const unit = t => (t === "plus" ? (kind !== "work" ? "/người/tháng" : "/tháng") : "/nhóm/4 tháng");
   const paid = order?.status === "paid";
 
   let left;
@@ -226,7 +227,7 @@ export default function CheckoutPage({ query = {} }) {
         </Step>
         <Step n="3" title="Thời gian">
           <div className="ck-grid g3">
-            {MONTH_OPTIONS.map(m => (
+            {monthOptions(tier).map(m => (
               <button key={m} className={`ck-opt ck-month ${months === m ? "on" : ""}`} onClick={() => setMonths(m)} aria-pressed={months === m}>
                 <i className="ck-ic sm">{I.cal}</i><span><b>{m} tháng</b><small>{formatVnd(amountOf(tier, m))}</small></span>{months === m && <i className="ck-tick">{I.check}</i>}
               </button>

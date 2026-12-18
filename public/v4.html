@@ -5410,7 +5410,111 @@ const mbRender=render;render=function(){let r=mbRender.apply(this,arguments);try
 MB_MQ.addEventListener?.('change',()=>{mbOpen='';render()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mbOpen)mbClose()});
 
-const PL_PRICE={"plus":29000,"pro":79000},PL_NOTE="Plus tính theo người, dùng ở mọi nhóm bạn tham gia. Pro tính theo nhóm, cả nhóm dùng chung và đã gồm Plus. Tính năng mở ngay sau khi thanh toán thành công.";
+// Liên hệ hỗ trợ (theo thiết kế ONTA-V50.1): nút nổi + hộp thoại hotline/email, gợi ý người phụ trách trong nhóm.
+(function () {
+  const KEY = 'onta-support-v501', DEF = { phone: '0866835730', email: 'lephuong7112006@gmail.com', hours: '' };
+  const css = `
+#call50,#support50{font:15px/1.5 system-ui;color:#143452}
+#call50{position:fixed;right:18px;bottom:16px;z-index:3900;display:flex;align-items:center;gap:9px;background:#115cc0;color:#fff;border:2px solid #fff;border-radius:28px;padding:11px 16px;box-shadow:0 4px 16px #0c346434;font-weight:650;cursor:pointer}
+#call50:focus-visible{outline:3px solid #ffb547;outline-offset:2px}
+#support50{width:min(480px,95vw);margin:auto;border:0;border-radius:20px;padding:0;max-height:90dvh;box-shadow:0 22px 66px #10285632;background:#fff}
+#support50::backdrop{background:#09244180}
+#support50 .pad50{padding:22px}
+#support50 .top50{display:flex;justify-content:space-between;align-items:center;background:#104a9b;color:#fff;padding:18px 22px;font-size:20px}
+#support50 button,#support50 a{display:inline-block;cursor:pointer;font:600 14px system-ui;border:0;border-radius:9px;background:#1261c8;color:#fff;padding:11px 14px;text-decoration:none;margin:4px 4px 4px 0}
+#support50 .flat50{color:#1355a5;background:#e9f2ff}
+#support50 .top50 button{font-size:20px;background:#ffffff22;padding:4px 10px}
+#support50 label,#support50 small{display:block;font-size:14px;margin:9px 0}
+#support50 small{color:#506882}
+#support50 :is(select,input,textarea){width:100%;padding:10px;border:1px solid #bdcfe2;border-radius:9px;background:#fff;color:#16354e;font:15px system-ui;margin-top:5px;box-sizing:border-box}
+#support50 summary{cursor:pointer;font-weight:600;color:#1261ba}
+#support50 details{border-top:1px solid #d8e4ef;margin-top:16px;padding-top:14px}
+#route50{background:#edf6ff;border-radius:12px;padding:14px;margin:12px 0;white-space:pre-line}
+#notice50{color:#0f63bd;font-weight:600}
+@media(max-width:767px){#call50{right:10px;bottom:calc(136px + env(safe-area-inset-bottom,0px));padding:12px}#call50 span{display:none}}
+@media print{#call50{display:none}}`;
+  const st = document.createElement('style'); st.textContent = css; document.head.append(st);
+  const wrap = document.createElement('div');
+  wrap.innerHTML = `<button id="call50" type="button" aria-label="Liên hệ hỗ trợ" title="Liên hệ hỗ trợ"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 14v-2a9 9 0 0 1 18 0v5q0 4-5 4h-3"/><rect x="3" y="11" width="5" height="7" rx="2"/><rect x="16" y="11" width="5" height="7" rx="2"/></svg><span>Liên hệ hỗ trợ</span></button>
+<dialog id="support50" aria-labelledby="supportTitle50">
+<div class="top50"><b id="supportTitle50">Liên hệ hỗ trợ</b><button type="button" aria-label="Đóng" id="x50">×</button></div>
+<div class="pad50">
+<label>Bạn cần hỗ trợ việc gì?<select id="topic50"><option>Lỗi ứng dụng hoặc đăng nhập</option><option>Đã góp nhưng chưa được ghi nhận</option><option>Chưa nhận đủ tiền thưởng</option><option>Nhiệm vụ và nghiệm thu</option><option>Gói Plus/Pro và thanh toán</option><option>Vấn đề khác</option></select></label>
+<div id="route50"></div>
+<b>Hỗ trợ ONTA</b><div id="channels50"></div>
+<label>Mô tả sự cố<textarea rows="3" maxlength="1200" id="note50" placeholder="Bạn gặp lỗi ở bước nào? Có thông báo gì?"></textarea></label>
+<small>Không gửi mật khẩu, OTP, PIN hoặc số tài khoản. Nếu có giao dịch, chỉ cần ghi mã tham chiếu.</small>
+<button type="button" id="copy50" class="flat50">Sao chép báo lỗi</button><a id="mail50">Soạn email</a>
+<div id="notice50" role="status"></div>
+<details id="config50"><summary>Cài đặt liên hệ trên máy này</summary>
+<form id="form50">
+<small>Chỉ lưu trong trình duyệt này. Hãy dùng thông tin chính thức do ONTA cung cấp.</small>
+<label>Hotline<input type="tel" id="phone50" placeholder="Số điện thoại hỗ trợ" maxlength="24"></label>
+<label>Email hỗ trợ<input type="email" id="email50" maxlength="120"></label>
+<label>Giờ tiếp nhận<input id="hours50" placeholder="Ví dụ 8h–17h, thứ Hai đến thứ Sáu" maxlength="80"></label>
+<button>Lưu liên hệ</button><small id="saved50" role="status"></small>
+</form></details></div></dialog>`;
+  document.body.append(...wrap.children);
+  const el = id => document.getElementById(id + '50');
+  const PHONE = /^\+?\d{7,15}$/, MAIL = /^[a-zA-Z0-9._+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+  let info = {}, group = '';
+  const safe = f => { try { return f(); } catch { return null; } };
+  function load() { try { info = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { info = {}; } info = { ...DEF, ...info }; }
+  function report() { return ['ONTA · ' + el('topic').value, group, el('note').value.trim()].filter(Boolean).join('\n'); }
+  function refresh() {
+    const t = el('topic').selectedIndex; let route = 'Liên hệ bộ phận hỗ trợ ONTA. Ghi lại thao tác gây lỗi và thời điểm xảy ra.';
+    group = '';
+    if (t === 4) route = 'Liên hệ ONTA qua hotline hoặc email, kèm mã đơn ONTAxxxxxxxx và số tiền đã chuyển. Không gửi ảnh có số tài khoản đầy đủ.';
+    else if (t > 0 && t < 4) {
+      route = 'Liên hệ nhóm trưởng. Nếu chưa vào được nhóm, hãy báo lỗi cho bộ phận hỗ trợ ONTA.';
+      const g = safe(() => activeGroup);
+      if (g && safe(() => role22Member(g))) {
+        const l = safe(() => role22Leader(g)) || 'nhóm trưởng';
+        const f = safe(() => (typeof f29Data === 'function' && f29Data(g)) || (+g === 1 ? rc().fund : null));
+        const k = f && (f.keeper && (f.state ? ['active', 'closing', 'closed'].includes(f.state) : true)) ? f.keeper : null;
+        group = 'Nhóm ' + (safe(() => m14Group(g).name) || g);
+        route = group + ' · Nhóm trưởng ' + l + '\n';
+        if (t === 3) route += 'Nhờ ' + l + ' kiểm tra người được giao việc và kết quả nghiệm thu.';
+        else if (!k) route += 'Chưa có thủ quỹ được xác nhận. Hãy liên hệ ' + l + ' trước khi chuyển tiền.';
+        else if (t === 1) route += safe(() => s.role) === k ? 'Bạn là thủ quỹ. Nhờ ' + l + ' kiểm tra khoản góp của bạn.' : 'Nhờ thủ quỹ ' + k + ' kiểm tra khoản góp. Nếu chưa khớp, liên hệ ' + l + '. Không chuyển lại khi chưa đối chiếu.';
+        else route += 'Liên hệ thủ quỹ ' + k + ' và ' + l + '. Nếu chưa nhận đủ, báo sai lệch tại khoản thưởng và giữ lại mã giao dịch.';
+      }
+    }
+    el('route').textContent = route;
+    const ch = el('channels'); ch.replaceChildren();
+    const phone = String(info.phone || '').replace(/[ ().-]/g, ''), email = String(info.email || '');
+    if (PHONE.test(phone)) { const a = document.createElement('a'); a.href = 'tel:' + phone; a.textContent = 'Gọi ' + info.phone; ch.append(a); }
+    else ch.textContent = 'Hotline chưa được cài đặt.';
+    const ok = MAIL.test(email), sub = document.createElement('small');
+    sub.textContent = [ok ? email : 'Email chưa được cài đặt', info.hours].filter(Boolean).join(' · '); ch.append(sub);
+    const a = el('mail'); a.style.display = ok ? 'inline-block' : 'none'; a.removeAttribute('href');
+    if (ok) a.href = 'mailto:' + email + '?subject=' + encodeURIComponent('ONTA · ' + el('topic').value) + '&body=' + encodeURIComponent(report());
+  }
+  function open() {
+    load();
+    for (const k of ['phone', 'email', 'hours']) el(k).value = typeof info[k] === 'string' ? info[k] : '';
+    const pg = safe(() => s.page);
+    el('topic').selectedIndex = pg === 'fund' ? 1 : pg === 'plans' ? 4 : 0;
+    el('notice').textContent = el('saved').textContent = ''; el('config').open = false; refresh(); el('support').showModal();
+  }
+  el('call').onclick = open; window.open50 = open;
+  el('x').onclick = () => el('support').close();
+  el('topic').onchange = el('note').oninput = () => { el('notice').textContent = ''; refresh(); };
+  el('copy').onclick = async () => {
+    const msg = report();
+    try { await navigator.clipboard.writeText(msg); } catch { const a = document.createElement('textarea'); a.value = msg; el('notice').replaceChildren(a); a.select(); if (!document.execCommand('copy')) return; }
+    el('notice').textContent = 'Đã sao chép. Bạn có thể dán vào tin nhắn cho người phụ trách.';
+  };
+  el('form').onsubmit = e => {
+    e.preventDefault(); const d = {}; for (const k of ['phone', 'email', 'hours']) d[k] = el(k).value.trim();
+    if (d.phone && !PHONE.test(d.phone.replace(/[ ().-]/g, ''))) return el('saved').textContent = 'Kiểm tra lại số điện thoại, cần 7–15 chữ số.';
+    if (d.email && !MAIL.test(d.email)) return el('saved').textContent = 'Kiểm tra lại địa chỉ email.';
+    try { localStorage.setItem(KEY, JSON.stringify(d)); info = { ...DEF, ...d }; refresh(); el('saved').textContent = 'Đã lưu trên máy này.'; } catch { el('saved').textContent = 'Trình duyệt không cho phép lưu.'; }
+  };
+  el('support').onclose = () => { el('note').value = ''; };
+})();
+
+const PL_PRICE={"plus":39000,"pro":139000},PL_NOTE="Plus tính theo người, dùng ở mọi nhóm bạn tham gia. Pro tính theo nhóm, cả nhóm dùng chung và đã gồm Plus. Tính năng mở ngay sau khi thanh toán thành công.";
 // ===== Các gói ONTA: trang DUY NHẤT về gói trong app (nút Nâng cấp / Xem gói / Các gói ONTA đều mở trang này) =====
 // Giá + danh sách tính năng lấy từ uniplan/src/lib khi dựng; nút mua mở trang thanh toán thật của web.
 let plCanBuy=(()=>{try{return !!parent.__ontaV4?.canBuy}catch(e){return false}})(),plHas=t=>{let v='free';try{v=parent.__ontaV4?.tier||'free'}catch(e){}return v==='pro'||v===t};
@@ -5420,15 +5524,15 @@ const plSet=window.ontaSet;window.ontaSet=function(o){if('canBuy' in o&&!!o.canB
 function plBuy(t){if(plCanBuy)oxTell({go:'/thanh-toan?tier='+t})}
 const plCta=(t,label)=>plCanBuy?`<button class="p35-cta" onclick="plBuy('${t}')">${label} →</button>`:'<button class="p35-cta" disabled>Sắp mở thanh toán</button>';
 const plPage=p35Page;p35Page=function(){let box=document.createElement('template');box.innerHTML=plPage();let q=k=>box.content.querySelector(k),vnd=n=>n.toLocaleString('vi-VN')+'đ',plus=plHas('plus'),pro=plHas('pro');
-for(const [t,unit,own,buy,try_] of [['plus','/người/tháng',plus,'Nâng cấp Plus',`<button class="p35-secondary" onclick="p35MemberDemo()">Mở trợ thủ thành viên →</button><button class="p35-secondary" onclick="p35LeaderDemo()">Mở trợ thủ nhóm trưởng →</button>`],['pro','/nhóm/tháng',pro,'Nâng cấp Pro',`<button class="p35-secondary" onclick="p35ProDemo()">Mở tính năng Pro →</button>`]]){
-q(`.p35-card.${t} .p35-price`).innerHTML=vnd(PL_PRICE[t])+`<small> ${unit}</small>`;
+for(const [t,unit,own,buy,try_] of [['plus','/người/tháng',plus,'Nâng cấp Plus',`<button class="p35-secondary" onclick="p35MemberDemo()">Mở trợ thủ thành viên →</button><button class="p35-secondary" onclick="p35LeaderDemo()">Mở trợ thủ nhóm trưởng →</button>`],['pro','/nhóm/4 tháng',pro,'Nâng cấp Pro',`<button class="p35-secondary" onclick="p35ProDemo()">Mở tính năng Pro →</button>`]]){
+q(`.p35-card.${t} .p35-price`).innerHTML=vnd(PL_PRICE[t])+`<small> ${unit}</small>`+(t==='plus'?`<small style="display:block;font-size:12px;margin-top:4px">hoặc 119.000đ/4 tháng (~29.750đ/tháng)</small>`:`<small style="display:block;font-size:12px;margin-top:4px"><s>179.000đ</s> · ưu đãi 50 nhóm đầu · tối đa 15 người</small>`);
 q(`.p35-card.${t} .p35-ctas`).innerHTML=plCta(t,own?'Gia hạn / mua thêm '+(t==='plus'?'Plus':'Pro'):buy)+(own||!PX_AI?try_:'');
 if(own)q(`.p35-card.${t} h2`).insertAdjacentHTML('beforeend',' <span class="tag">Đang dùng</span>')}
 if(!plus&&!pro)q('.p35-card.free h2').insertAdjacentHTML('beforeend',' <span class="tag">Đang dùng</span>');
 q('.p35-note').textContent=PL_NOTE+(PX_AI?'':' Bản demo dùng thanh toán thử, không thu tiền thật.');
 let c=q('.p35-compare>p');if(c)c.textContent='Gói cao hơn bao gồm toàn bộ tính năng của gói thấp hơn.';
 let f=q('.p35-foot');if(f)f.textContent='Plus là gói cá nhân; Pro bao gồm Plus trong phạm vi nhóm đăng ký.';
-let th=box.content.querySelectorAll('.p35-table thead th');['','0đ',vnd(PL_PRICE.plus)+'/người',vnd(PL_PRICE.pro)+'/nhóm'].forEach((v,i)=>{if(v&&th[i])th[i].insertAdjacentHTML('beforeend',`<small style="display:block;font-weight:400">${v}</small>`)});
+let th=box.content.querySelectorAll('.p35-table thead th');['','0đ',vnd(PL_PRICE.plus)+'/người/tháng',vnd(PL_PRICE.pro)+'/nhóm/4 tháng'].forEach((v,i)=>{if(v&&th[i])th[i].insertAdjacentHTML('beforeend',`<small style="display:block;font-weight:400">${v}</small>`)});
 return box.innerHTML};
 
 const oxGroupPages=['workspace','tasks','meetings','taskProgress','rescue','docs','groupAdmin','groupWork'];
